@@ -1,4 +1,7 @@
 import express from "express";
+import helmet from "helmet";
+import authRoutes from "./auth/routes.js";
+import { sessionMiddleware, requireAuth, requireRole, requireCsrf } from "./auth/session.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { generateSchedule, simulateDisruption } from "./domain/scheduler.js";
@@ -24,7 +27,14 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const RESOURCE_TYPES = new Set(["sections", "faculty", "rooms", "subjects", "requirements"]);
 
+app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: "100kb" }));
+app.use(sessionMiddleware);
+app.use("/api/auth", authRoutes);
+app.use("/api", (req, res, next) => {
+  if (req.path === "/health") return next();
+  return requireAuth(req, res, next);
+});
 app.use(express.static(path.resolve(currentDir, "../public")));
 
 app.get("/api/health", async (_req, res) => {
@@ -44,7 +54,7 @@ app.get("/api/demo", async (_req, res, next) => {
   try { res.json(await getAcademicCatalog()); } catch (error) { next(error); }
 });
 
-app.post("/api/schedule/generate", async (_req, res, next) => {
+app.post("/api/schedule/generate", requireRole("ADMIN"), requireCsrf, async (_req, res, next) => {
   try {
     const catalog = await getAcademicCatalog();
     const result = generateSchedule(catalog);
@@ -52,7 +62,7 @@ app.post("/api/schedule/generate", async (_req, res, next) => {
   } catch (error) { next(error); }
 });
 
-app.post("/api/scenarios/simulate", async (req, res, next) => {
+app.post("/api/scenarios/simulate", requireCsrf, async (req, res, next) => {
   try {
     const catalog = await getAcademicCatalog();
     const { disruption, entries } = req.body ?? {};
@@ -134,7 +144,7 @@ async function validateResourceRelationships(type, record) {
   return null;
 }
 
-app.post("/api/catalog/:type", async (req, res, next) => {
+app.post("/api/catalog/:type", requireRole("ADMIN"), requireCsrf, async (req, res, next) => {
   const { type } = req.params;
   if (!RESOURCE_TYPES.has(type)) return res.status(404).json({ error: "Resource type not found." });
   const invalid = validateResourceInput(type, req.body);
@@ -147,7 +157,7 @@ app.post("/api/catalog/:type", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-app.put("/api/catalog/:type/:id", async (req, res, next) => {
+app.put("/api/catalog/:type/:id", requireRole("ADMIN"), requireCsrf, async (req, res, next) => {
   const { type, id } = req.params;
   if (!RESOURCE_TYPES.has(type)) return res.status(404).json({ error: "Resource type not found." });
   if (req.body?.id !== id) return res.status(400).json({ error: "A record ID cannot be changed after creation." });
@@ -163,7 +173,7 @@ app.put("/api/catalog/:type/:id", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-app.delete("/api/catalog/:type/:id", async (req, res, next) => {
+app.delete("/api/catalog/:type/:id", requireRole("ADMIN"), requireCsrf, async (req, res, next) => {
   const { type, id } = req.params;
   if (!RESOURCE_TYPES.has(type)) return res.status(404).json({ error: "Resource type not found." });
   try {
@@ -177,7 +187,7 @@ app.get("/api/schedules", async (_req, res, next) => {
   try { res.json({ schedules: await listSchedules() }); } catch (error) { next(error); }
 });
 
-app.post("/api/schedules", async (req, res, next) => {
+app.post("/api/schedules", requireRole("ADMIN"), requireCsrf, async (req, res, next) => {
   try {
     const { name, entries, metrics = {} } = req.body ?? {};
     if (typeof name !== "string" || !name.trim() || name.trim().length > 120) {
@@ -199,7 +209,7 @@ app.get("/api/schedules/:scheduleId", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-app.post("/api/schedules/:scheduleId/versions", async (req, res, next) => {
+app.post("/api/schedules/:scheduleId/versions", requireRole("ADMIN"), requireCsrf, async (req, res, next) => {
   if (!UUID_PATTERN.test(req.params.scheduleId)) return res.status(400).json({ error: "The timetable ID is not valid." });
   try {
     const { entries, metrics = {}, changeNote = "Timetable updated" } = req.body ?? {};
@@ -214,7 +224,7 @@ app.post("/api/schedules/:scheduleId/versions", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-app.post("/api/schedules/:scheduleId/restore", async (req, res, next) => {
+app.post("/api/schedules/:scheduleId/restore", requireRole("ADMIN"), requireCsrf, async (req, res, next) => {
   if (!UUID_PATTERN.test(req.params.scheduleId)) return res.status(400).json({ error: "The timetable ID is not valid." });
   const { versionId } = req.body ?? {};
   if (typeof versionId !== "string" || !UUID_PATTERN.test(versionId)) return res.status(400).json({ error: "Choose a valid timetable version to restore." });
