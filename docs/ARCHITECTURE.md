@@ -30,7 +30,7 @@ Express API
           |-- teaching_requirements
           |-- timetable_schedules
           |-- timetable_versions
-          |-- schedule_audit_events
+          |-- app_users\n          |-- sessions\n          |-- schedule_audit_events
 ```
 
 ## Academic catalogue
@@ -45,4 +45,4 @@ A schedule is a named container. Each save creates a new numbered version with a
 
 ## Current limitations
 
-The academic catalogue is now database-backed, but authentication, tenant isolation, institutional data import, approval workflow and controlled timetable publishing are not implemented. The scheduler remains a deterministic heuristic baseline; it does not guarantee a globally optimal timetable.
+The academic catalogue is now database-backed, but institution-level tenant isolation, faculty-specific timetable scoping, institutional data import, approval workflow and controlled timetable publishing are not implemented. The API now requires authentication; administrator-only operations are role protected. The scheduler remains a deterministic heuristic baseline; it does not guarantee a globally optimal timetable.
