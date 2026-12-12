@@ -1,6 +1,6 @@
 {
   "name": "instep-academic-operations",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Intelligent academic scheduling, disruption simulation and explainable rescheduling.",
@@ -11,7 +11,7 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "test": "node --test",
-    "check": "node --check src/server.js && node --check public/app.js && node --check src/data/database.js && node --check src/data/migrate.js && node --check src/data/schedule-repository.js && node --test",
+    "check": "node --check src/server.js && node --check public/app.js && node --check src/data/database.js && node --check src/data/migrate.js && node --check src/data/schedule-repository.js && node --check src/data/academic-resource-repository.js && node --check src/domain/scheduler.js && node --test",
     "db:migrate": "node src/data/migrate.js"
   },
   "dependencies": {
