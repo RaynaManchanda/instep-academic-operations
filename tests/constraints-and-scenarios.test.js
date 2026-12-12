@@ -12,7 +12,7 @@ test("faculty, room and section collisions are hard failures", () => {
   const cases = [
     [{ ...existing, id: "E-2", sectionId: "CSE-B", facultyId: "F-01", roomId: "R-102" }, "FACULTY_CONFLICT"],
     [{ ...existing, id: "E-2", sectionId: "CSE-B", facultyId: "F-03", roomId: "R-101" }, "ROOM_CONFLICT"],
-    [{ ...existing, id: "E-2", facultyId: "F-03", subjectId: "CS-202", roomId: "LAB-1" }, "SECTION_CONFLICT"]
+    [{ ...existing, id: "E-2", facultyId: "F-02", subjectId: "CS-202", roomId: "LAB-1" }, "SECTION_CONFLICT"]
   ];
   for (const [candidate, expectedCode] of cases) {
     const result = validateAssignment(candidate, [existing], demoCatalog);
@@ -21,7 +21,7 @@ test("faculty, room and section collisions are hard failures", () => {
   }
 });
 
-test("break slots and undersized rooms are rejected", () => {
+test("faculty cannot be assigned outside their subject eligibility", () => {\n  const candidate = { day: "Monday", slotId: "P1", sectionId: "CSE-A", subjectId: "CS-202", facultyId: "F-01", roomId: "LAB-1" };\n  const result = validateAssignment(candidate, [], demoCatalog);\n  assert.equal(result.valid, false);\n  assert.equal(result.violations[0].code, "FACULTY_NOT_QUALIFIED");\n});\n\ntest("break slots and undersized rooms are rejected", () => {
   const base = { day: "Monday", sectionId: "CSE-A", subjectId: "CS-201", facultyId: "F-01", roomId: "R-101" };
   assert.equal(validateAssignment({ ...base, slotId: "BREAK" }, [], demoCatalog).violations[0].code, "BREAK_SLOT");
   assert.equal(validateAssignment({ ...base, slotId: "P1", roomId: "R-102" }, [], demoCatalog).violations[0].code, "ROOM_CAPACITY");
