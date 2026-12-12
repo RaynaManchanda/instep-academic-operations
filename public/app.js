@@ -1,3 +1,5 @@
+let csrfToken = null;
+let currentUser = null;
 const state = { catalog: null, entries: [], previewEntries: null, alternatives: [], selectedSection: "all", savedSchedules: [], activeScheduleId: null, expandedScheduleId: null, resourceType: "sections", editingResourceId: null };
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const $ = selector => document.querySelector(selector);
@@ -7,12 +9,14 @@ const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
 })[character]);
 
 async function request(url, options = {}) {
-  const response = await fetch(url, {
-    headers: { "Content-Type": "application/json", ...options.headers },
-    ...options
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "The request could not be completed.");
+  const method = (options.method || "GET").toUpperCase();
+  const headers = { "Content-Type": "application/json", ...options.headers };
+  if (!["GET", "HEAD", "OPTIONS"].includes(method) && csrfToken && !url.endsWith("/login")) {
+    headers["X-CSRF-Token"] = csrfToken;
+  }
+  const response = await fetch(url, { ...options, method, credentials: "same-origin", headers });
+  const data = response.status === 204 ? null : await response.json();
+  if (!response.ok) throw new Error(data?.error || "The request could not be completed.");
   return data;
 }
 
@@ -608,9 +612,19 @@ function setupAppearance() {
   });
 }
 
-async function start() {
+async function initializeWorkspace() {
   try {
     setupAppearance();
+    $("#appShell").classList.remove("hidden");
+    $("#authScreen").classList.add("hidden");
+    $("#accountName").textContent = currentUser.displayName;
+    const isAdmin = currentUser.role === "ADMIN";
+    if (!isAdmin) {
+      $("#resourceForm").classList.add("hidden");
+      $("#generateButton").classList.add("hidden");
+      $("#refreshButton").classList.add("hidden");
+      $("#saveScheduleButton").classList.add("hidden");
+    }
     state.catalog = await request("/api/catalog");
     populateDisruptionFields();
     populateSlots();
@@ -647,4 +661,58 @@ async function start() {
   }
 }
 
+async function showLogin() {
+  $("#appShell").classList.add("hidden");
+  $("#authScreen").classList.remove("hidden");
+  $("#loginPassword").value = "";
+  $("#loginEmail").focus();
+}
+
+async function signIn(event) {
+  event.preventDefault();
+  const button = $("#loginButton");
+  const errorBox = $("#loginError");
+  errorBox.classList.add("hidden");
+  button.disabled = true;
+  button.textContent = "Signing in…";
+  try {
+    const result = await request("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email: $("#loginEmail").value, password: $("#loginPassword").value })
+    });
+    currentUser = result.user;
+    csrfToken = result.csrfToken;
+    await initializeWorkspace();
+  } catch (error) {
+    errorBox.textContent = error.message;
+    errorBox.classList.remove("hidden");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Sign in";
+  }
+}
+
+async function signOut() {
+  try {
+    await request("/api/auth/logout", { method: "POST", body: "{}" });
+    window.location.reload();
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+async function start() {
+  $("#loginForm").addEventListener("submit", signIn);
+  $("#logoutButton").addEventListener("click", signOut);
+  try {
+    const session = await request("/api/auth/me");
+    currentUser = session.user;
+    csrfToken = session.csrfToken;
+    await initializeWorkspace();
+  } catch {
+    await showLogin();
+  }
+}
+
 start();
+
