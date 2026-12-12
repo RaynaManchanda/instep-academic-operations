@@ -8,26 +8,30 @@
 - [x] Add responsive dashboard, timetable view and appearance themes.
 
 ## Milestone 2 — Persistent timetable workflow
-- [x] Add PostgreSQL connection and schema migration.
+- [x] Add PostgreSQL connection and ordered schema migrations.
 - [x] Save named timetables and append numbered versions.
 - [x] Read timetable history and restore an earlier version as a new version.
 - [x] Record schedule creation and version changes in an audit table.
 - [x] Validate schedules before persistence.
-- [ ] Add PostgreSQL integration tests and verify against a live database.
+- [x] Run PostgreSQL integration tests in CI.
 
-## Milestone 3 — Academic data management and access
-- [ ] Move sections, faculty, rooms, subjects and requirements into PostgreSQL.
+## Milestone 3 — Academic resource management
+- [x] Store sections, faculty, rooms, subjects and weekly teaching requirements in PostgreSQL.
+- [x] Manage faculty-to-subject qualifications.
+- [x] Add resource management screens and CRUD API endpoints.
+- [x] Generate schedules from the database catalogue when configured.
+- [x] Validate teaching requirements against faculty qualifications and room constraints.
+- [ ] Add CSV import and bulk validation for institutional data.
+
+## Milestone 4 — Access control and scheduling quality
 - [ ] Add admin and faculty authentication with secure password hashing.
 - [ ] Add role-based access and institution-level data isolation.
-- [ ] Add management screens for academic resources.
-
-## Milestone 4 — Scheduling quality and governance
 - [ ] Model faculty availability, workload limits and section blocks.
 - [ ] Improve search and benchmark scheduling quality.
 - [ ] Add approval workflow, audit views and controlled publishing.
-- [ ] Add scenario comparison and what-if history.
 
 ## Milestone 5 — Product finish and release
+- [ ] Add scenario comparison and what-if history.
 - [ ] Complete responsive user experience and accessibility review.
 - [ ] Add observability, rate limits and security review.
 - [ ] Deploy a demo environment with seeded synthetic data.
