@@ -41,6 +41,26 @@ npm run check
 
 Without PostgreSQL, the scheduling prototype can still run against the in-code synthetic catalogue. Academic record management and timetable persistence require a configured database.
 
+## Authentication setup
+
+The API requires a signed-in user. Administrator accounts are created explicitly; there is no published default password.
+
+1. Add a unique random `SESSION_SECRET` of at least 32 characters to your local `.env` file.
+2. Apply migrations with `npm run db:migrate`.
+3. Create the first administrator from PowerShell, using your own values:
+
+```powershell
+$env:ADMIN_EMAIL = "admin@example.com"
+$env:ADMIN_NAME = "Workspace Administrator"
+$env:ADMIN_PASSWORD = "Use-A-Unique-Strong-Password"
+npm run admin:create
+Remove-Item Env:ADMIN_PASSWORD
+```
+
+The administrator password must be 12–72 characters and contain lowercase, uppercase, a number and a symbol. The script stores only a bcrypt password hash. Keep the password private and do not commit `.env`.
+
+Authentication uses PostgreSQL-backed sessions, HTTP-only SameSite cookies, CSRF tokens on state-changing authenticated requests, login rate limiting and security headers. The initial roles are ADMIN and FACULTY. Admins manage academic records and timetable versions; faculty accounts are read-only in this first access-control increment. Institution-level tenant isolation and faculty-specific timetable scoping remain planned work.
+
 ## API
 
 | Method | Endpoint | Purpose |
