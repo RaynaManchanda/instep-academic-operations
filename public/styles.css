@@ -925,3 +925,190 @@ body {
   background:transparent;
   padding-left:0;
 }
+
+/* Workspace appearance presets */
+:root {
+  --accent:#315ee8;
+  --accent-strong:#244dcc;
+  --accent-soft:#edf2ff;
+  --accent-border:#dce6ff;
+  --accent-ink:#344b8b;
+  --page:#f6f7f9;
+  --pattern-ink:rgba(70,86,112,.055);
+}
+body {
+  background-color:var(--page);
+  background-image:none;
+}
+body[data-pattern="dots"] {
+  background-image:radial-gradient(var(--pattern-ink) .8px,transparent .8px);
+  background-size:18px 18px;
+}
+body[data-pattern="grid"] {
+  background-image:linear-gradient(var(--pattern-ink) 1px,transparent 1px),linear-gradient(90deg,var(--pattern-ink) 1px,transparent 1px);
+  background-size:24px 24px;
+}
+body[data-pattern="diagonal"] {
+  background-image:repeating-linear-gradient(135deg,transparent 0,transparent 13px,var(--pattern-ink) 13px,var(--pattern-ink) 14px);
+}
+body[data-theme="orange"] {
+  --accent:#ee812e;
+  --accent-strong:#d96b1c;
+  --accent-soft:#fff1e5;
+  --accent-border:#f8d8bd;
+  --accent-ink:#9a4e1b;
+  --page:#faf7f3;
+  --pattern-ink:rgba(160,93,45,.06);
+}
+body[data-theme="forest"] {
+  --accent:#27866a;
+  --accent-strong:#1c7057;
+  --accent-soft:#eaf6f0;
+  --accent-border:#cce9da;
+  --accent-ink:#27634f;
+  --page:#f5f8f6;
+  --pattern-ink:rgba(49,111,83,.06);
+}
+body[data-theme="rose"] {
+  --accent:#c45d78;
+  --accent-strong:#a94763;
+  --accent-soft:#fbedf1;
+  --accent-border:#f2d3dd;
+  --accent-ink:#884457;
+  --page:#faf6f7;
+  --pattern-ink:rgba(153,77,103,.055);
+}
+body[data-theme="slate"] {
+  --accent:#52677f;
+  --accent-strong:#3d5269;
+  --accent-soft:#edf1f5;
+  --accent-border:#d8e0e8;
+  --accent-ink:#43576d;
+  --page:#f5f7f9;
+  --pattern-ink:rgba(67,87,109,.055);
+}
+body[data-theme] .brand-mark,
+body[data-theme] .primary-button {
+  background:var(--accent);
+  border-color:var(--accent);
+}
+body[data-theme] .primary-button:hover {
+  background:var(--accent-strong);
+}
+body[data-theme] .nav-link.active {
+  background:var(--accent-soft);
+  color:var(--accent);
+}
+body[data-theme] .brand-mark {
+  color:#fff;
+}
+body[data-theme] .stat-icon.blue,
+body[data-theme] .avatar {
+  background:var(--accent-soft);
+  color:var(--accent);
+}
+body[data-theme] .select-control:focus,
+body[data-theme] .field-control:focus {
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 12%,transparent);
+}
+body[data-theme] .class-card:not(.section-b):not(.lab) {
+  border-color:var(--accent);
+  background:var(--accent-soft);
+}
+body[data-theme] .class-card:not(.section-b):not(.lab) strong {
+  color:var(--accent-ink);
+}
+body[data-theme] .sparkle {
+  background:var(--accent-soft);
+  color:var(--accent);
+}
+body[data-theme] .tip-card {
+  background:var(--accent-soft);
+  border-color:var(--accent-border);
+}
+body[data-theme] .tip-card strong,
+body[data-theme] .tip-icon {
+  color:var(--accent-ink);
+}
+body[data-theme] .tip-card p {
+  color:var(--accent-ink);
+  opacity:.78;
+}
+.appearance-menu {
+  position:relative;
+}
+.appearance-trigger {
+  list-style:none;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  padding:8px 10px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:#fff;
+  color:#687486;
+  font-size:10px;
+  font-weight:600;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.appearance-trigger::-webkit-details-marker {
+  display:none;
+}
+.appearance-trigger-icon {
+  font-size:15px;
+  color:var(--accent);
+}
+.appearance-popover {
+  position:absolute;
+  z-index:8;
+  right:0;
+  top:calc(100% + 9px);
+  width:245px;
+  padding:15px;
+  border:1px solid var(--line);
+  border-radius:11px;
+  background:#fff;
+  box-shadow:0 12px 35px rgba(27,42,65,.13);
+  display:grid;
+  gap:8px;
+}
+.appearance-heading {
+  display:grid;
+  gap:4px;
+  margin-bottom:4px;
+}
+.appearance-heading strong {
+  font:700 13px Manrope;
+  color:#263349;
+}
+.appearance-heading small,.appearance-popover p {
+  font-size:9px;
+  line-height:1.5;
+  color:#8b95a3;
+  margin:0;
+}
+.appearance-popover label {
+  font-size:10px;
+  font-weight:600;
+  color:#667284;
+  margin-top:4px;
+}
+.appearance-popover .field-control {
+  font-size:10px;
+}
+@media(max-width:600px) {
+  .appearance-trigger {
+    width:34px;
+    height:34px;
+    justify-content:center;
+    padding:0;
+  }
+  .appearance-trigger span:last-child {
+    display:none;
+  }
+  .appearance-popover {
+    right:-72px;
+  }
+}
