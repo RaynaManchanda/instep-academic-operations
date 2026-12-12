@@ -6,7 +6,9 @@
 
 INSTEP is an evolving academic operations platform focused on constraint-aware scheduling, disruption simulation, explainable rescheduling, and resource intelligence.
 
-> **Project provenance:** INSTEP is an independent redevelopment and extension of the academic team project TIMORA. TIMORA's original team work remains credited in its original repository. This repository will document which foundations are retained and which modules are newly designed and implemented.
+## Project ownership and origin
+
+INSTEP is an independently developed and individually maintained project. It evolves the earlier TIMORA academic scheduling codebase into a broader academic operations platform, with INSTEP's architecture, roadmap, implementation decisions and ongoing development managed independently in this repository.
 
 ## Current milestone
 
