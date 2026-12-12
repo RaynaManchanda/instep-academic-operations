@@ -56,24 +56,68 @@ export function simulateDisruption({ entries, disruption, catalog }) {
   }
 
   const base = entries.filter(entry => !affectedIds.includes(entry.id));
-  const alternatives = [];
-  for (const entry of affected) {
-    const candidates = candidateAssignments(entry, disruption, base, catalog);
-    for (const candidate of candidates) {
-      const trial = [...base, candidate];
-      // Validate the full candidate schedule, not only the moved entry.
-      if (!validateAssignment(candidate, base, catalog).valid) continue;
-      const score = scoreScenario(entries, trial, affectedIds, catalog);
-      alternatives.push({ id: `ALT-${alternatives.length + 1}`, label: describe(candidate, entry), score, entries: trial });
-    }
+
+  // A cancellation is an explicit proposal to remove affected sessions, not silently
+  // move them elsewhere. The original timetable remains untouched.
+  if (disruption.type === "SECTION_CANCELLATION") {
+    return {
+      status: "CANCELLATION_PROPOSAL",
+      disruption,
+      affectedIds,
+      alternatives: [{
+        id: "ALT-CANCEL",
+        rank: 1,
+        recommended: true,
+        label: "Cancel the affected sessions",
+        score: { totalCost: affected.length * 10, cancelledSessions: affected.length, changes: [] },
+        entries: base
+      }]
+    };
   }
 
-  alternatives.sort((a, b) => a.score.totalCost - b.score.totalCost);
+  // Beam search assigns every affected session. This avoids the earlier failure mode
+  // where alternatives for one affected class accidentally dropped the other affected
+  // classes from the proposed timetable.
+  let beam = [{ entries: base, moved: [] }];
+  const beamWidth = 30;
+  for (const original of affected) {
+    const nextBeam = [];
+    for (const state of beam) {
+      const candidates = candidateAssignments(original, disruption, state.entries, catalog)
+        .sort((a, b) => localChangeCost(a, original) - localChangeCost(b, original))
+        .slice(0, 80);
+      for (const candidate of candidates) {
+        if (!validateAssignment(candidate, state.entries, catalog).valid) continue;
+        nextBeam.push({ entries: [...state.entries, candidate], moved: [...state.moved, candidate.id] });
+      }
+    }
+    nextBeam.sort((a, b) =>
+      scoreScenario(entries, a.entries, affectedIds, catalog).totalCost -
+      scoreScenario(entries, b.entries, affectedIds, catalog).totalCost
+    );
+    beam = nextBeam.slice(0, beamWidth);
+    if (!beam.length) break;
+  }
+
+  const alternatives = beam.map((state, index) => ({
+    id: `ALT-${index + 1}`,
+    label: `Reschedule all ${affected.length} affected session(s)`,
+    score: scoreScenario(entries, state.entries, affectedIds, catalog),
+    entries: state.entries
+  })).sort((a, b) => a.score.totalCost - b.score.totalCost);
+
   return {
     status: alternatives.length ? "ALTERNATIVES_FOUND" : "NO_FEASIBLE_ALTERNATIVE",
     disruption, affectedIds,
     alternatives: alternatives.slice(0, 5).map((item, index) => ({ ...item, rank: index + 1, recommended: index === 0 }))
   };
+}
+
+function localChangeCost(candidate, original) {
+  return (candidate.day !== original.day ? 4 : 0) +
+    (candidate.slotId !== original.slotId ? 2 : 0) +
+    (candidate.roomId !== original.roomId ? 1 : 0) +
+    (candidate.facultyId !== original.facultyId ? 3 : 0);
 }
 
 function isAffected(entry, disruption) {
