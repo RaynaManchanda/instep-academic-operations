@@ -16,7 +16,7 @@ app.post("/api/schedule/generate", (_req, res) => {
 app.post("/api/scenarios/simulate", (req, res) => {
   const { disruption } = req.body ?? {};
   if (!disruption || !["FACULTY_UNAVAILABLE", "ROOM_UNAVAILABLE", "SECTION_CANCELLATION", "CAMPUS_CLOSURE"].includes(disruption.type) ||
-      !disruption.entityId || !disruption.day) {
+      (disruption.type !== "CAMPUS_CLOSURE" && !disruption.entityId) || !disruption.day) {
     return res.status(400).json({ error: "Provide a supported disruption with entityId and day." });
   }
   const current = generateSchedule(demoCatalog);
