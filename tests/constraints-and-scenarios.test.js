@@ -1,0 +1,55 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { demoCatalog } from "../src/data/demo-catalog.js";
+import { validateAssignment } from "../src/domain/constraints.js";
+import { generateSchedule, simulateDisruption } from "../src/domain/scheduler.js";
+
+test("faculty, room and section collisions are hard failures", () => {
+  const existing = {
+    id: "E-1", day: "Monday", slotId: "P1",
+    sectionId: "CSE-A", subjectId: "CS-201", facultyId: "F-01", roomId: "R-101"
+  };
+  const cases = [
+    [{ ...existing, id: "E-2", sectionId: "CSE-B", facultyId: "F-01", roomId: "R-102" }, "FACULTY_CONFLICT"],
+    [{ ...existing, id: "E-2", sectionId: "CSE-B", facultyId: "F-03", roomId: "R-101" }, "ROOM_CONFLICT"],
+    [{ ...existing, id: "E-2", facultyId: "F-03", roomId: "R-102" }, "SECTION_CONFLICT"]
+  ];
+  for (const [candidate, expectedCode] of cases) {
+    const result = validateAssignment(candidate, [existing], demoCatalog);
+    assert.equal(result.valid, false);
+    assert.equal(result.violations[0].code, expectedCode);
+  }
+});
+
+test("break slots and undersized rooms are rejected", () => {
+  const base = { day: "Monday", sectionId: "CSE-A", subjectId: "CS-201", facultyId: "F-01", roomId: "R-101" };
+  assert.equal(validateAssignment({ ...base, slotId: "BREAK" }, [], demoCatalog).violations[0].code, "BREAK_SLOT");
+  assert.equal(validateAssignment({ ...base, slotId: "P1", roomId: "R-102" }, [], demoCatalog).violations[0].code, "ROOM_CAPACITY");
+});
+
+test("multi-session disruption alternatives retain every timetable session", () => {
+  const schedule = generateSchedule(demoCatalog);
+  const result = simulateDisruption({
+    entries: schedule.entries,
+    disruption: { type: "FACULTY_UNAVAILABLE", entityId: "F-01", day: "Monday" },
+    catalog: demoCatalog
+  });
+  for (const alternative of result.alternatives) {
+    assert.equal(alternative.entries.length, schedule.entries.length);
+    assert.deepEqual(new Set(alternative.entries.map(entry => entry.id)), new Set(schedule.entries.map(entry => entry.id)));
+  }
+});
+
+test("slot-scoped campus closure permits another slot on the same day", () => {
+  const schedule = generateSchedule(demoCatalog);
+  const affected = schedule.entries.find(entry => entry.day === "Monday" && entry.slotId === "P1");
+  if (!affected) return;
+  const result = simulateDisruption({
+    entries: [affected],
+    disruption: { type: "CAMPUS_CLOSURE", day: "Monday", slotId: "P1" },
+    catalog: demoCatalog
+  });
+  for (const alternative of result.alternatives) {
+    assert.ok(alternative.entries.every(entry => entry.day !== "Monday" || entry.slotId !== "P1"));
+  }
+});
