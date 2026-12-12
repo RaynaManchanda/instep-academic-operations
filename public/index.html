@@ -42,6 +42,28 @@
       <header class="topbar">
         <div class="breadcrumbs">Workspace <span>/</span> <strong>Overview</strong></div>
         <div class="topbar-right">
+          <details class="appearance-menu">
+            <summary class="appearance-trigger" aria-label="Customize appearance"><span class="appearance-trigger-icon">◐</span><span>Appearance</span></summary>
+            <div class="appearance-popover">
+              <div class="appearance-heading"><strong>Make it yours</strong><small>Choose an accent and a subtle background.</small></div>
+              <label for="themeSelect">Colour theme</label>
+              <select id="themeSelect" class="field-control">
+                <option value="indigo">Indigo · Classic</option>
+                <option value="orange">Orange · Warm</option>
+                <option value="forest">Forest · Calm</option>
+                <option value="rose">Rose · Soft</option>
+                <option value="slate">Slate · Minimal</option>
+              </select>
+              <label for="patternSelect">Background pattern</label>
+              <select id="patternSelect" class="field-control">
+                <option value="plain">Clean · Plain</option>
+                <option value="dots">Soft dots</option>
+                <option value="grid">Fine grid</option>
+                <option value="diagonal">Diagonal lines</option>
+              </select>
+              <p>These settings only change the look of your workspace.</p>
+            </div>
+          </details>
           <span class="demo-pill"><span></span> DEMO DATA</span>
           <button class="icon-button" id="refreshButton" aria-label="Regenerate timetable" title="Regenerate timetable">↻</button>
           <div class="top-avatar">IN</div>
