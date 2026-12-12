@@ -355,7 +355,7 @@ async function loadScheduleHistory(scheduleId) {
     container.innerHTML = schedule.versions.map(version => `
       <div class="version-row">
         <div><strong>Version ${version.version}</strong><small>${escapeHtml(version.changeNote || "Saved timetable")} · ${new Date(version.createdAt).toLocaleString()}</small></div>
-        <button class="saved-action muted" type="button" data-restore-version="${version.id}">Restore</button>
+        ${currentUser?.role === "ADMIN" ? `<button class="saved-action muted" type="button" data-restore-version="${version.id}">Restore</button>` : ""}
       </div>`
     ).join("");
     container.querySelectorAll("[data-restore-version]").forEach(button => {
@@ -654,8 +654,17 @@ async function initializeWorkspace() {
       showToast("Returned to the current timetable.");
     });
     $("#closeResults").addEventListener("click", () => $("#scenarioResults").classList.add("hidden"));
-    await generateSchedule();
-    await refreshSavedSchedules();
+    if (isAdmin) {
+      await generateSchedule();
+      await refreshSavedSchedules();
+    } else {
+      await refreshSavedSchedules();
+      if (state.savedSchedules.length) {
+        await openSavedSchedule(state.savedSchedules[0].id);
+      } else {
+        $("#timetableBody").innerHTML = '<tr><td colspan="6" class="loading-cell">No timetable has been published yet.</td></tr>';
+      }
+    }
   } catch (error) {
     $("#timetableBody").innerHTML = `<tr><td colspan="6" class="loading-cell">${escapeHtml(error.message)}. Check that the INSTEP server is running.</td></tr>`;
   }
