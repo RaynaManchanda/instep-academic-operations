@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { demoCatalog } from "./data/demo-catalog.js";
 import { generateSchedule, simulateDisruption } from "./domain/scheduler.js";
-import { validateAssignment } from "./domain/constraints.js";
+import { DAYS, validateAssignment } from "./domain/constraints.js";
 
 const app = express();
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
@@ -33,7 +33,8 @@ app.post("/api/scenarios/simulate", (req, res) => {
 
   if (!disruption || !supportedTypes.includes(disruption.type) ||
       (disruption.type !== "CAMPUS_CLOSURE" && !disruption.entityId) ||
-      !disruption.day) {
+      !DAYS.includes(disruption.day) ||
+      (disruption.slotId && !demoCatalog.slots.some(slot => slot.id === disruption.slotId && !slot.isBreak))) {
     return res.status(400).json({
       error: "Choose a supported disruption and an instructional day."
     });
