@@ -6,6 +6,7 @@ import { generateSchedule, simulateDisruption } from "./domain/scheduler.js";
 import { DAYS } from "./domain/constraints.js";
 import { validateTimetableEntries } from "./domain/timetable-validation.js";
 import { checkDatabaseConnection } from "./data/database.js";
+import { getAcademicCatalog, listAcademicResources, saveAcademicResource, deleteAcademicResource } from "./data/academic-resource-repository.js";
 import {
   listSchedules,
   createSchedule,
@@ -34,10 +35,10 @@ app.get("/api/health", async (_req, res) => {
   }
 });
 
-app.get("/api/demo", (_req, res) => res.json(demoCatalog));
+app.get("/api/demo", async (_req, res, next) => {\n  try { res.json(await getAcademicCatalog()); } catch (error) { next(error); }\n});
 
 app.post("/api/schedule/generate", (_req, res) => {
-  const result = generateSchedule(demoCatalog);
+  const result = generateSchedule(catalog);
   res.json({ ...result, generatedAt: new Date().toISOString() });
 });
 
@@ -53,17 +54,17 @@ app.post("/api/scenarios/simulate", (req, res) => {
   if (!disruption || !supportedTypes.includes(disruption.type) ||
       (disruption.type !== "CAMPUS_CLOSURE" && !disruption.entityId) ||
       !DAYS.includes(disruption.day) ||
-      (disruption.slotId && !demoCatalog.slots.some(slot => slot.id === disruption.slotId && !slot.isBreak))) {
+      (disruption.slotId && !catalog.slots.some(slot => slot.id === disruption.slotId && !slot.isBreak))) {
     return res.status(400).json({ error: "Choose a supported disruption and an instructional day." });
   }
 
   if (disruption.entityId) {
     const resourceList = disruption.type === "FACULTY_UNAVAILABLE"
-      ? demoCatalog.faculty
+      ? catalog.faculty
       : disruption.type === "ROOM_UNAVAILABLE"
-        ? demoCatalog.rooms
+        ? catalog.rooms
         : disruption.type === "SECTION_CANCELLATION"
-          ? demoCatalog.sections
+          ? catalog.sections
           : [];
     if (!resourceList.some(resource => resource.id === disruption.entityId)) {
       return res.status(400).json({ error: "The selected resource does not exist." });
@@ -71,11 +72,69 @@ app.post("/api/scenarios/simulate", (req, res) => {
   }
 
   const sourceEntries = Array.isArray(entries) ? entries : generateSchedule(demoCatalog).entries;
-  const validation = validateTimetableEntries(sourceEntries, demoCatalog);
+  const validation = validateTimetableEntries(sourceEntries, catalog);
   if (!validation.valid) return res.status(400).json({ error: validation.error });
 
-  const result = simulateDisruption({ entries: sourceEntries, disruption, catalog: demoCatalog });
+  const result = simulateDisruption({ entries: sourceEntries, disruption, catalog });
   return res.json(result);
+});
+
+
+const RESOURCE_TYPES = new Set(["sections", "faculty", "rooms", "subjects", "requirements"]);
+
+app.get("/api/catalog", async (_req, res, next) => {
+  try { res.json(await getAcademicCatalog()); } catch (error) { next(error); }
+});
+
+app.get("/api/catalog/:type", async (req, res, next) => {
+  if (!RESOURCE_TYPES.has(req.params.type)) return res.status(404).json({ error: "Resource type not found." });
+  try { res.json({ items: await listAcademicResources(req.params.type) }); } catch (error) { next(error); }
+});
+
+function validateResourceInput(type, record) {
+  if (!record || typeof record !== "object" || Array.isArray(record)) return "Provide a valid resource record.";
+  if (typeof record.id !== "string" || !/^[A-Za-z0-9_-]{2,40}$/.test(record.id)) return "Use an ID with 2–40 letters, numbers, hyphens or underscores.";
+  if (typeof record.name !== "string" || !record.name.trim() || record.name.trim().length > 120) return "Enter a name of up to 120 characters.";
+  if (type === "sections" && (!Number.isInteger(record.size) || record.size < 1 || record.size > 500)) return "Section size must be between 1 and 500.";
+  if (type === "rooms" && (!["CLASSROOM", "LAB"].includes(record.type) || !Number.isInteger(record.capacity) || record.capacity < 1 || record.capacity > 1000)) return "Choose a room type and a capacity between 1 and 1,000.";
+  if (type === "subjects" && record.roomType !== null && record.roomType !== "CLASSROOM" && record.roomType !== "LAB") return "Choose a valid room requirement.";
+  if (type === "faculty" && (!Array.isArray(record.qualifiedSubjectIds) || record.qualifiedSubjectIds.some(id => typeof id !== "string"))) return "Choose the subjects this faculty member can teach.";
+  if (type === "requirements" && (!Number.isInteger(record.sessionsPerWeek) || record.sessionsPerWeek < 1 || record.sessionsPerWeek > 10 || !record.sectionId || !record.subjectId || !record.facultyId)) return "Choose a section, subject, faculty member and 1–10 weekly sessions.";
+  return null;
+}
+
+app.post("/api/catalog/:type", async (req, res, next) => {
+  const { type } = req.params;
+  if (!RESOURCE_TYPES.has(type)) return res.status(404).json({ error: "Resource type not found." });
+  const invalid = validateResourceInput(type, req.body);
+  if (invalid) return res.status(400).json({ error: invalid });
+  try {
+    const saved = await saveAcademicResource(type, req.body);
+    return res.status(201).json({ item: saved });
+  } catch (error) { next(error); }
+});
+
+app.put("/api/catalog/:type/:id", async (req, res, next) => {
+  const { type, id } = req.params;
+  if (!RESOURCE_TYPES.has(type)) return res.status(404).json({ error: "Resource type not found." });
+  const invalid = validateResourceInput(type, req.body);
+  if (invalid) return res.status(400).json({ error: invalid });
+  try {
+    const current = await listAcademicResources(type);
+    if (!current.some(item => item.id === id)) return res.status(404).json({ error: "Academic resource not found." });
+    const saved = await saveAcademicResource(type, req.body, id);
+    return res.json({ item: saved });
+  } catch (error) { next(error); }
+});
+
+app.delete("/api/catalog/:type/:id", async (req, res, next) => {
+  const { type, id } = req.params;
+  if (!RESOURCE_TYPES.has(type)) return res.status(404).json({ error: "Resource type not found." });
+  try {
+    const deleted = await deleteAcademicResource(type, id);
+    if (!deleted) return res.status(404).json({ error: "Academic resource not found." });
+    return res.status(204).end();
+  } catch (error) { next(error); }
 });
 
 app.get("/api/schedules", async (_req, res, next) => {
@@ -92,7 +151,7 @@ app.post("/api/schedules", async (req, res, next) => {
     if (typeof name !== "string" || !name.trim() || name.trim().length > 120) {
       return res.status(400).json({ error: "Give this timetable a name (up to 120 characters)." });
     }
-    const validation = validateTimetableEntries(entries, demoCatalog);
+    const validation = validateTimetableEntries(entries, await getAcademicCatalog());
     if (!validation.valid) return res.status(400).json({ error: validation.error });
     const saved = await createSchedule({ name: name.trim(), entries, metrics });
     return res.status(201).json(saved);
@@ -161,7 +220,7 @@ app.use((error, _req, res, _next) => {
   if (error.code === "DATABASE_NOT_CONFIGURED") {
     return res.status(503).json({ error: error.message });
   }
-  if (error.code === "42P01") {
+  if (error.status) return res.status(error.status).json({ error: error.message });\n  if (error.code === "42P01") {
     return res.status(503).json({ error: "The INSTEP database has not been migrated. Run npm run db:migrate." });
   }
   console.error("INSTEP request failed:", error);
