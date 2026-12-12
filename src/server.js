@@ -53,9 +53,21 @@ app.post("/api/scenarios/simulate", (req, res) => {
   }
 
   const sourceEntries = Array.isArray(entries) ? entries : generateSchedule(demoCatalog).entries;
-  const knownIds = new Set(sourceEntries.map(entry => entry.id));
-  if (sourceEntries.some(entry => !entry || !knownIds.has(entry.id))) {
-    return res.status(400).json({ error: "The supplied timetable is invalid." });
+  if (sourceEntries.some(entry => !entry || typeof entry.id !== "string")) {
+    return res.status(400).json({ error: "The supplied timetable contains an invalid session." });
+  }
+
+  const sessionIds = sourceEntries.map(entry => entry.id);
+  if (new Set(sessionIds).size !== sessionIds.length) {
+    return res.status(400).json({ error: "The supplied timetable contains duplicate sessions." });
+  }
+
+  for (const entry of sourceEntries) {
+    const otherEntries = sourceEntries.filter(item => item !== entry);
+    const check = validateAssignment(entry, otherEntries, demoCatalog);
+    if (!check.valid) {
+      return res.status(400).json({ error: `The supplied timetable contains an invalid assignment: ${check.violations[0].message}` });
+    }
   }
 
   const result = simulateDisruption({
