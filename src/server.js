@@ -106,8 +106,22 @@ function validateResourceInput(type, record) {
 
 async function validateResourceRelationships(type, record) {
   const catalog = await getAcademicCatalog();
-  if (type === "faculty" && record.qualifiedSubjectIds.some(id => !catalog.subjects.some(subject => subject.id === id))) {
-    return "A selected subject does not exist.";
+  if (type === "faculty") {
+    if (record.qualifiedSubjectIds.some(id => !catalog.subjects.some(subject => subject.id === id))) {
+      return "A selected subject does not exist.";
+    }
+    const requiredSubjects = catalog.requirements
+      .filter(requirement => requirement.facultyId === record.id)
+      .map(requirement => requirement.subjectId);
+    if (requiredSubjects.some(subjectId => !record.qualifiedSubjectIds.includes(subjectId))) {
+      return "This faculty member is still assigned to a teaching requirement for a subject you removed.";
+    }
+  }
+  if (type === "subjects" && catalog.requirements.some(requirement =>
+    requirement.subjectId === record.id && requirement.roomType && record.roomType &&
+    requirement.roomType !== record.roomType
+  )) {
+    return "This subject's room type conflicts with an existing teaching requirement.";
   }
   if (type === "requirements") {
     const section = catalog.sections.find(item => item.id === record.sectionId);
