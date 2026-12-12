@@ -1,4 +1,4 @@
-const state = { catalog: null, entries: [], alternatives: [], selectedSection: "all" };
+const state = { catalog: null, entries: [], previewEntries: null, alternatives: [], selectedSection: "all" };
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const $ = selector => document.querySelector(selector);
 
@@ -49,9 +49,10 @@ function renderTimetable() {
   const { catalog } = state;
   const slots = catalog.slots.filter(slot => !slot.isBreak);
   const selected = state.selectedSection;
+  const visibleEntries = state.previewEntries || state.entries;
   const rows = slots.map(slot => {
     const cells = days.map(day => {
-      const classes = state.entries.filter(entry => entry.day === day && entry.slotId === slot.id &&
+      const classes = visibleEntries.filter(entry => entry.day === day && entry.slotId === slot.id &&
         (selected === "all" || entry.sectionId === selected));
       if (!classes.length) return '<td class="empty-cell"></td>';
       return `<td>${classes.map(entry => {
@@ -122,6 +123,8 @@ async function generateSchedule() {
   try {
     const result = await request("/api/schedule/generate", { method: "POST", body: "{}" });
     state.entries = result.entries;
+    state.previewEntries = null;
+    $("#restoreTimetable").classList.add("hidden");
     state.selectedSection = "all";
     $("#sectionFilter").value = "all";
     $("#scenarioResults").classList.add("hidden");
@@ -208,11 +211,10 @@ function renderScenario(result, disruption) {
 }
 
 function renderPreview(alternative) {
-  const previousEntries = state.entries;
-  state.entries = alternative.entries;
+  state.previewEntries = alternative.entries;
+  $("#restoreTimetable").classList.remove("hidden");
   renderTimetable();
-  state.entries = previousEntries;
-  showToast("Preview shown in the timetable. Your current schedule is unchanged.");
+  showToast("Preview shown. Your current timetable has not been changed.");
   $("#timetable").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -282,6 +284,12 @@ async function start() {
     $("#generateButton").addEventListener("click", generateSchedule);
     $("#refreshButton").addEventListener("click", generateSchedule);
     $("#downloadButton").addEventListener("click", exportCsv);
+    $("#restoreTimetable").addEventListener("click", () => {
+      state.previewEntries = null;
+      $("#restoreTimetable").classList.add("hidden");
+      renderTimetable();
+      showToast("Returned to the current timetable.");
+    });
     $("#closeResults").addEventListener("click", () => $("#scenarioResults").classList.add("hidden"));
     await generateSchedule();
   } catch (error) {
