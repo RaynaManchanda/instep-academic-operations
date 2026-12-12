@@ -261,7 +261,8 @@ function exportCsv() {
     ];
     return values.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",");
   });
-  const blob = new Blob([[headings.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
+  const blob = new Blob([[headings.join(","), ...lines].join("
+")], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -275,6 +276,12 @@ async function start() {
     state.catalog = await request("/api/demo");
     populateDisruptionFields();
     populateSlots();
+    document.querySelectorAll(".nav-link").forEach(link => {
+      link.addEventListener("click", () => {
+        document.querySelectorAll(".nav-link").forEach(item => item.classList.remove("active"));
+        link.classList.add("active");
+      });
+    });
     $("#disruptionType").addEventListener("change", populateDisruptionFields);
     $("#sectionFilter").addEventListener("change", event => {
       state.selectedSection = event.target.value;
