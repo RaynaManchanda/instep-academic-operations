@@ -1,4 +1,4 @@
-const state = { catalog: null, entries: [], previewEntries: null, alternatives: [], selectedSection: "all", savedSchedules: [], activeScheduleId: null, expandedScheduleId: null };
+const state = { catalog: null, entries: [], previewEntries: null, alternatives: [], selectedSection: "all", savedSchedules: [], activeScheduleId: null, expandedScheduleId: null, resourceType: "sections", editingResourceId: null };
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const $ = selector => document.querySelector(selector);
 
@@ -43,6 +43,7 @@ function renderSummary() {
     `<span class="legend-item"><span class="legend-swatch" style="background:${index ? "#8c78d8" : "#7895f6"}"></span>${escapeHtml(section.name)}</span>`
   ).join("") + '<span class="legend-item"><span class="legend-swatch" style="background:#38a982"></span>Lab session</span>';
   renderResources();
+  renderAcademicResources();
 }
 
 function renderTimetable() {
@@ -95,6 +96,159 @@ function renderResources() {
       <div class="resource-bar"><span style="width:${Math.round(item.used / max * 100)}%"></span></div>
     </div>`
   ).join("");
+}
+
+
+const resourceLabels = {
+  sections: "section",
+  faculty: "faculty member",
+  rooms: "room",
+  subjects: "subject",
+  requirements: "teaching requirement"
+};
+
+function renderAcademicResources() {
+  const type = state.resourceType;
+  const items = state.catalog[type] || [];
+  document.querySelectorAll("[data-resource-tab]").forEach(button => {
+    button.classList.toggle("active", button.dataset.resourceTab === type);
+    button.setAttribute("aria-selected", String(button.dataset.resourceTab === type));
+  });
+  $("#managedResourceList").innerHTML = items.length ? items.map(item => {
+    const detail = type === "sections" ? `${item.size} students`
+      : type === "faculty" ? `${(item.qualifiedSubjectIds || []).length} subject qualifications`
+        : type === "rooms" ? `${item.type === "LAB" ? "Laboratory" : "Classroom"} · ${item.capacity} seats`
+          : type === "subjects" ? (item.roomType || "No room preference")
+            : `${getById(state.catalog.sections, item.sectionId)?.name || item.sectionId} · ${item.sessionsPerWeek} sessions/week`;
+    return `<article class="managed-resource-item">
+      <div><strong>${escapeHtml(item.name || item.id)}</strong><small>${escapeHtml(item.id)} · ${escapeHtml(detail)}</small></div>
+      <div class="managed-resource-actions">
+        <button type="button" data-edit-resource="${escapeHtml(item.id)}">Edit</button>
+        <button type="button" data-delete-resource="${escapeHtml(item.id)}">Delete</button>
+      </div>
+    </article>`;
+  }).join("") : '<p class="saved-empty">No records in this category.</p>';
+
+  $("#managedResourceList").querySelectorAll("[data-edit-resource]").forEach(button => {
+    button.addEventListener("click", () => editAcademicResource(button.dataset.editResource));
+  });
+  $("#managedResourceList").querySelectorAll("[data-delete-resource]").forEach(button => {
+    button.addEventListener("click", () => removeAcademicResource(button.dataset.deleteResource));
+  });
+  renderResourceForm();
+}
+
+function fieldMarkup(label, name, value = "", options = null, attributes = "") {
+  const field = options
+    ? `<select name="${name}" ${attributes}>${options.map(option => `<option value="${escapeHtml(option.value)}" ${String(option.value) === String(value) ? "selected" : ""}>${escapeHtml(option.label)}</option>`).join("")}</select>`
+    : `<input name="${name}" value="${escapeHtml(value)}" ${attributes}>`;
+  return `<label>${label}${field}</label>`;
+}
+
+function renderResourceForm(record = null) {
+  const type = state.resourceType;
+  const idDisabled = state.editingResourceId ? "disabled" : "";
+  let fields = fieldMarkup("Record ID", "id", record?.id || "", null, `required maxlength="40" ${idDisabled} placeholder="e.g. CSE-C"`);
+  fields += fieldMarkup("Name", "name", record?.name || "", null, 'required maxlength="120" placeholder="Display name"');
+
+  if (type === "sections") {
+    fields += fieldMarkup("Student strength", "size", record?.size ?? 40, null, 'type="number" min="1" max="500" required');
+  } else if (type === "rooms") {
+    fields += fieldMarkup("Room type", "type", record?.type || "CLASSROOM", [
+      { value: "CLASSROOM", label: "Classroom" }, { value: "LAB", label: "Laboratory" }
+    ]);
+    fields += fieldMarkup("Capacity", "capacity", record?.capacity ?? 40, null, 'type="number" min="1" max="1000" required');
+  } else if (type === "subjects") {
+    fields += fieldMarkup("Room requirement", "roomType", record?.roomType || "", [
+      { value: "", label: "No preference" }, { value: "CLASSROOM", label: "Classroom" }, { value: "LAB", label: "Laboratory" }
+    ]);
+  } else if (type === "faculty") {
+    const selected = record?.qualifiedSubjectIds || [];
+    fields += `<div class="resource-form-fields"><span class="resource-field-label">Subjects this faculty member can teach</span><div class="check-options">${state.catalog.subjects.map(subject => `
+      <label><input type="checkbox" name="qualifiedSubjectIds" value="${escapeHtml(subject.id)}" ${selected.includes(subject.id) ? "checked" : ""}> ${escapeHtml(subject.name)}</label>`).join("")}</div></div>`;
+  } else if (type === "requirements") {
+    fields += fieldMarkup("Section", "sectionId", record?.sectionId || state.catalog.sections[0]?.id || "", state.catalog.sections.map(item => ({ value: item.id, label: item.name })));
+    fields += fieldMarkup("Subject", "subjectId", record?.subjectId || state.catalog.subjects[0]?.id || "", state.catalog.subjects.map(item => ({ value: item.id, label: item.name })));
+    fields += fieldMarkup("Faculty", "facultyId", record?.facultyId || state.catalog.faculty[0]?.id || "", state.catalog.faculty.map(item => ({ value: item.id, label: item.name })));
+    fields += fieldMarkup("Sessions per week", "sessionsPerWeek", record?.sessionsPerWeek ?? 2, null, 'type="number" min="1" max="10" required');
+    fields += fieldMarkup("Room type", "roomType", record?.roomType || "", [
+      { value: "", label: "Use subject requirement" }, { value: "CLASSROOM", label: "Classroom" }, { value: "LAB", label: "Laboratory" }
+    ]);
+  }
+
+  $("#resourceFields").innerHTML = `<div class="resource-form-fields">${fields}</div>`;
+  $("#resourceFormTitle").textContent = record ? `Edit ${resourceLabels[type]}` : `Add ${resourceLabels[type]}`;
+  $("#resourceSubmit").textContent = record ? "Save changes" : "Add record";
+  $("#cancelResourceEdit").classList.toggle("hidden", !record);
+}
+
+function changeResourceType(type) {
+  if (!Object.hasOwn(resourceLabels, type)) return;
+  state.resourceType = type;
+  state.editingResourceId = null;
+  renderAcademicResources();
+}
+
+function editAcademicResource(id) {
+  const record = getById(state.catalog[state.resourceType], id);
+  if (!record) return;
+  state.editingResourceId = id;
+  renderResourceForm(record);
+  $("#resourceForm").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+async function reloadAcademicCatalog() {
+  state.catalog = await request("/api/catalog");
+  populateDisruptionFields();
+  populateSlots();
+  renderSummary();
+  renderTimetable();
+}
+
+async function removeAcademicResource(id) {
+  if (!window.confirm(`Delete ${id}? Records that are used by teaching requirements cannot be removed.`)) return;
+  try {
+    await request(`/api/catalog/${state.resourceType}/${encodeURIComponent(id)}`, { method: "DELETE" });
+    state.editingResourceId = null;
+    await reloadAcademicCatalog();
+    showToast("Academic record deleted.");
+  } catch (error) {
+    $("#resourceFormStatus").textContent = error.message;
+  }
+}
+
+async function saveAcademicResource(event) {
+  event.preventDefault();
+  const form = $("#resourceForm");
+  const values = Object.fromEntries(new FormData(form).entries());
+  const type = state.resourceType;
+  if (["sections", "rooms", "requirements"].includes(type)) {
+    for (const key of ["size", "capacity", "sessionsPerWeek"]) {
+      if (values[key] !== undefined) values[key] = Number(values[key]);
+    }
+  }
+  if (type === "faculty") {
+    values.qualifiedSubjectIds = [...form.querySelectorAll('input[name="qualifiedSubjectIds"]:checked')].map(input => input.value);
+  }
+  if (type === "subjects" && values.roomType === "") values.roomType = null;
+  if (type === "requirements" && values.roomType === "") values.roomType = null;
+  const method = state.editingResourceId ? "PUT" : "POST";
+  const endpoint = state.editingResourceId
+    ? `/api/catalog/${type}/${encodeURIComponent(state.editingResourceId)}`
+    : `/api/catalog/${type}`;
+  $("#resourceSubmit").disabled = true;
+  $("#resourceFormStatus").textContent = "Saving record…";
+  try {
+    await request(endpoint, { method, body: JSON.stringify(values) });
+    state.editingResourceId = null;
+    await reloadAcademicCatalog();
+    $("#resourceFormStatus").textContent = "Changes saved to PostgreSQL.";
+    showToast("Academic records updated.");
+  } catch (error) {
+    $("#resourceFormStatus").textContent = error.message;
+  } finally {
+    $("#resourceSubmit").disabled = false;
+  }
 }
 
 function populateDisruptionFields() {
@@ -457,7 +611,7 @@ function setupAppearance() {
 async function start() {
   try {
     setupAppearance();
-    state.catalog = await request("/api/demo");
+    state.catalog = await request("/api/catalog");
     populateDisruptionFields();
     populateSlots();
     document.querySelectorAll(".nav-link").forEach(link => {
@@ -468,6 +622,9 @@ async function start() {
     });
     $("#disruptionType").addEventListener("change", populateDisruptionFields);
     $("#saveScheduleForm").addEventListener("submit", saveCurrentSchedule);
+    $("#resourceForm").addEventListener("submit", saveAcademicResource);
+    $("#cancelResourceEdit").addEventListener("click", () => { state.editingResourceId = null; renderResourceForm(); });
+    document.querySelectorAll("[data-resource-tab]").forEach(button => button.addEventListener("click", () => changeResourceType(button.dataset.resourceTab)));
     $("#sectionFilter").addEventListener("change", event => {
       state.selectedSection = event.target.value;
       renderTimetable();
