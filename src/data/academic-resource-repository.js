@@ -28,9 +28,9 @@ const resourceConfig = {
   },
   requirements: {
     table: "teaching_requirements",
-    fields: ["id", "sectionId", "subjectId", "facultyId", "sessionsPerWeek", "roomType"],
-    select: 'id, section_id AS "sectionId", subject_id AS "subjectId", faculty_id AS "facultyId", sessions_per_week AS "sessionsPerWeek", room_type AS "roomType"',
-    values: record => [record.id, record.sectionId, record.subjectId, record.facultyId, record.sessionsPerWeek, record.roomType || null]
+    fields: ["id", "name", "sectionId", "subjectId", "facultyId", "sessionsPerWeek", "roomType"],
+    select: 'id, name, section_id AS "sectionId", subject_id AS "subjectId", faculty_id AS "facultyId", sessions_per_week AS "sessionsPerWeek", room_type AS "roomType"',
+    values: record => [record.id, record.name, record.sectionId, record.subjectId, record.facultyId, record.sessionsPerWeek, record.roomType || null]
   }
 };
 
@@ -59,7 +59,7 @@ export async function getAcademicCatalog() {
     pool.query("SELECT id, name FROM academic_faculty ORDER BY name"),
     pool.query("SELECT id, name, type, capacity FROM academic_rooms ORDER BY name"),
     pool.query('SELECT id, name, room_type AS "roomType" FROM academic_subjects ORDER BY name'),
-    pool.query('SELECT id, section_id AS "sectionId", subject_id AS "subjectId", faculty_id AS "facultyId", sessions_per_week AS "sessionsPerWeek", room_type AS "roomType" FROM teaching_requirements ORDER BY id'),
+    pool.query('SELECT id, name, section_id AS "sectionId", subject_id AS "subjectId", faculty_id AS "facultyId", sessions_per_week AS "sessionsPerWeek", room_type AS "roomType" FROM teaching_requirements ORDER BY id'),
     pool.query("SELECT faculty_id, subject_id FROM faculty_subject_qualifications ORDER BY faculty_id, subject_id")
   ]);
   const qualifiedByFaculty = new Map();
