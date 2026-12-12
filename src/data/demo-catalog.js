@@ -12,9 +12,9 @@ export const demoCatalog = {
     { id: "CSE-B", name: "CSE B", size: 36 }
   ],
   faculty: [
-    { id: "F-01", name: "Dr. Asha Rao" },
-    { id: "F-02", name: "Prof. Kabir Sen" },
-    { id: "F-03", name: "Dr. Meera Iyer" }
+    { id: "F-01", name: "Dr. Asha Rao", qualifiedSubjectIds: ["CS-201"] },
+    { id: "F-02", name: "Prof. Kabir Sen", qualifiedSubjectIds: ["CS-202"] },
+    { id: "F-03", name: "Dr. Meera Iyer", qualifiedSubjectIds: ["CS-203"] }
   ],
   rooms: [
     { id: "R-101", name: "Lecture Hall 101", type: "CLASSROOM", capacity: 60 },
