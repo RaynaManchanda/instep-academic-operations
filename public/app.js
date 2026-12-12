@@ -1,0 +1,267 @@
+const state = { catalog: null, entries: [], alternatives: [], selectedSection: "all" };
+const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const $ = selector => document.querySelector(selector);
+
+const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+})[character]);
+
+async function request(url, options = {}) {
+  const response = await fetch(url, {
+    headers: { "Content-Type": "application/json", ...options.headers },
+    ...options
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "The request could not be completed.");
+  return data;
+}
+
+function showToast(message) {
+  const toast = $("#toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  window.clearTimeout(showToast.timer);
+  showToast.timer = window.setTimeout(() => toast.classList.remove("show"), 2600);
+}
+
+function getById(items, id) {
+  return items.find(item => item.id === id);
+}
+
+function renderSummary() {
+  const { catalog, entries } = state;
+  $("#scheduledCount").textContent = entries.length;
+  $("#sectionCount").textContent = catalog.sections.length;
+  $("#facultyCount").textContent = catalog.faculty.length;
+  $("#roomCount").textContent = catalog.rooms.length;
+  $("#scheduleMeta").textContent = entries.length
+    ? `${entries.length} sessions placed across ${days.length} instructional days.`
+    : "No sessions have been scheduled yet.";
+  $("#sectionFilter").innerHTML = '<option value="all">All sections</option>' +
+    catalog.sections.map(section => `<option value="${escapeHtml(section.id)}">${escapeHtml(section.name)}</option>`).join("");
+  $("#timetableLegend").innerHTML = catalog.sections.map((section, index) =>
+    `<span class="legend-item"><span class="legend-swatch" style="background:${index ? "#8c78d8" : "#7895f6"}"></span>${escapeHtml(section.name)}</span>`
+  ).join("") + '<span class="legend-item"><span class="legend-swatch" style="background:#38a982"></span>Lab session</span>';
+  renderResources();
+}
+
+function renderTimetable() {
+  const { catalog } = state;
+  const slots = catalog.slots.filter(slot => !slot.isBreak);
+  const selected = state.selectedSection;
+  const rows = slots.map(slot => {
+    const cells = days.map(day => {
+      const classes = state.entries.filter(entry => entry.day === day && entry.slotId === slot.id &&
+        (selected === "all" || entry.sectionId === selected));
+      if (!classes.length) return '<td class="empty-cell"></td>';
+      return `<td>${classes.map(entry => {
+        const section = getById(catalog.sections, entry.sectionId);
+        const subject = getById(catalog.subjects, entry.subjectId);
+        const room = getById(catalog.rooms, entry.roomId);
+        const faculty = getById(catalog.faculty, entry.facultyId);
+        const isLab = room?.type === "LAB";
+        return `<article class="class-card ${entry.sectionId === "CSE-B" ? "section-b" : ""} ${isLab ? "lab" : ""}" title="${escapeHtml(faculty?.name || "")} · ${escapeHtml(room?.name || "")}">
+          <strong>${escapeHtml(subject?.name || entry.subjectId)}</strong>
+          <small>${escapeHtml(section?.name || entry.sectionId)} · ${escapeHtml(room?.id || entry.roomId)}</small>
+        </article>`;
+      }).join("")}</td>`;
+    }).join("");
+    return `<tr><td>${escapeHtml(slot.label)}</td>${cells}</tr>`;
+  }).join("");
+  $("#timetableBody").innerHTML = rows || '<tr><td colspan="6" class="loading-cell">No timetable entries to display.</td></tr>';
+}
+
+function renderResources() {
+  const { catalog, entries } = state;
+  const resources = [
+    ...catalog.rooms.map(room => ({
+      name: room.name,
+      meta: `${room.type === "LAB" ? "Lab" : "Classroom"} · ${room.capacity} seats`,
+      used: entries.filter(entry => entry.roomId === room.id).length
+    })),
+    ...catalog.faculty.map(faculty => ({
+      name: faculty.name,
+      meta: "Faculty member",
+      used: entries.filter(entry => entry.facultyId === faculty.id).length
+    }))
+  ];
+  const max = Math.max(1, ...resources.map(item => item.used));
+  $("#resourceTotal").textContent = resources.length;
+  $("#resourceList").innerHTML = resources.map(item => `
+    <div class="resource-row">
+      <span class="resource-name">${escapeHtml(item.name)}</span>
+      <span class="resource-meta">${item.used} sessions</span>
+      <div class="resource-bar"><span style="width:${Math.round(item.used / max * 100)}%"></span></div>
+    </div>`
+  ).join("");
+}
+
+function populateDisruptionFields() {
+  const type = $("#disruptionType").value;
+  const field = $("#resourceField");
+  const select = $("#resourceSelect");
+  const options = type === "FACULTY_UNAVAILABLE" ? state.catalog.faculty
+    : type === "ROOM_UNAVAILABLE" ? state.catalog.rooms
+      : type === "SECTION_CANCELLATION" ? state.catalog.sections : [];
+  field.classList.toggle("hidden", type === "CAMPUS_CLOSURE");
+  select.innerHTML = options.map(item =>
+    `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`
+  ).join("");
+}
+
+function populateSlots() {
+  $("#slotSelect").innerHTML = '<option value="">Entire day</option>' +
+    state.catalog.slots.filter(slot => !slot.isBreak).map(slot =>
+      `<option value="${escapeHtml(slot.id)}">${escapeHtml(slot.label)}</option>`
+    ).join("");
+}
+
+async function generateSchedule() {
+  const button = $("#generateButton");
+  button.disabled = true;
+  try {
+    const result = await request("/api/schedule/generate", { method: "POST", body: "{}" });
+    state.entries = result.entries;
+    state.selectedSection = "all";
+    $("#sectionFilter").value = "all";
+    $("#scenarioResults").classList.add("hidden");
+    renderSummary();
+    renderTimetable();
+    showToast(result.unscheduled.length ? "Schedule generated with some unplaced sessions." : "Timetable generated successfully.");
+  } catch (error) {
+    showToast(error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function describeDisruption(disruption) {
+  const typeLabels = {
+    FACULTY_UNAVAILABLE: "Faculty unavailable",
+    ROOM_UNAVAILABLE: "Room unavailable",
+    SECTION_CANCELLATION: "Section cancellation",
+    CAMPUS_CLOSURE: "Campus closure"
+  };
+  const resource = disruption.entityId
+    ? getById(disruption.type === "FACULTY_UNAVAILABLE" ? state.catalog.faculty
+      : disruption.type === "ROOM_UNAVAILABLE" ? state.catalog.rooms : state.catalog.sections, disruption.entityId)?.name
+    : "Entire campus";
+  return `${typeLabels[disruption.type]} · ${resource || disruption.entityId || ""} · ${disruption.day}${disruption.slotId ? " · " + getById(state.catalog.slots, disruption.slotId)?.label : ""}`;
+}
+
+function renderScenario(result, disruption) {
+  const panel = $("#scenarioResults");
+  panel.classList.remove("hidden");
+  $("#scenarioTitle").textContent = result.status === "NO_IMPACT" ? "No timetable changes needed" : "Rescheduling options";
+  $("#scenarioDescription").textContent = describeDisruption(disruption);
+  const content = $("#scenarioContent");
+  if (!result.alternatives?.length) {
+    content.innerHTML = '<div class="result-message">No feasible alternative was found without breaking a scheduling constraint. The original timetable has not been changed.</div>';
+    return;
+  }
+  content.innerHTML = result.alternatives.map((alternative, index) => `
+    <article class="alternative ${index === 0 ? "recommended" : ""}">
+      <div class="alternative-head">
+        <strong>${escapeHtml(alternative.label)}</strong>
+        ${alternative.recommended ? '<span class="recommend-label">LOWEST DISRUPTION</span>' : ""}
+      </div>
+      <p>${alternative.score?.totalCost === 0 ? "No changes required." : `Change score: ${alternative.score?.totalCost ?? "—"} · ${alternative.entries.length} sessions retained`}</p>
+      <div class="alternative-actions">
+        <button type="button" data-alternative="${index}">Preview timetable</button>
+        <span class="resource-meta">Option ${alternative.rank || index + 1}</span>
+      </div>
+    </article>`
+  ).join("");
+  content.querySelectorAll("[data-alternative]").forEach(button => {
+    button.addEventListener("click", () => {
+      const index = Number(button.dataset.alternative);
+      state.alternatives = result.alternatives;
+      const preview = result.alternatives[index];
+      renderPreview(preview);
+    });
+  });
+}
+
+function renderPreview(alternative) {
+  const previousEntries = state.entries;
+  state.entries = alternative.entries;
+  renderTimetable();
+  state.entries = previousEntries;
+  showToast("Preview shown in the timetable. Your current schedule is unchanged.");
+  $("#timetable").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function simulateScenario(event) {
+  event.preventDefault();
+  const button = $("#simulateButton");
+  const errorBox = $("#formError");
+  errorBox.classList.add("hidden");
+  const type = $("#disruptionType").value;
+  const disruption = {
+    type,
+    day: $("#daySelect").value,
+    ...(type === "CAMPUS_CLOSURE" ? {} : { entityId: $("#resourceSelect").value }),
+    ...($("#slotSelect").value ? { slotId: $("#slotSelect").value } : {})
+  };
+  button.disabled = true;
+  button.textContent = "Analysing…";
+  try {
+    const result = await request("/api/scenarios/simulate", {
+      method: "POST",
+      body: JSON.stringify({ disruption, entries: state.entries })
+    });
+    renderScenario(result, disruption);
+  } catch (error) {
+    errorBox.textContent = error.message;
+    errorBox.classList.remove("hidden");
+  } finally {
+    button.disabled = false;
+    button.innerHTML = 'Simulate disruption <span>→</span>';
+  }
+}
+
+function exportCsv() {
+  if (!state.entries.length) return showToast("Generate a timetable before exporting.");
+  const headings = ["Day", "Time", "Section", "Subject", "Faculty", "Room"];
+  const lines = state.entries.map(entry => {
+    const values = [
+      entry.day,
+      getById(state.catalog.slots, entry.slotId)?.label,
+      getById(state.catalog.sections, entry.sectionId)?.name,
+      getById(state.catalog.subjects, entry.subjectId)?.name,
+      getById(state.catalog.faculty, entry.facultyId)?.name,
+      getById(state.catalog.rooms, entry.roomId)?.name
+    ];
+    return values.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",");
+  });
+  const blob = new Blob([[headings.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "instep-timetable.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+async function start() {
+  try {
+    state.catalog = await request("/api/demo");
+    populateDisruptionFields();
+    populateSlots();
+    $("#disruptionType").addEventListener("change", populateDisruptionFields);
+    $("#sectionFilter").addEventListener("change", event => {
+      state.selectedSection = event.target.value;
+      renderTimetable();
+    });
+    $("#scenarioForm").addEventListener("submit", simulateScenario);
+    $("#generateButton").addEventListener("click", generateSchedule);
+    $("#refreshButton").addEventListener("click", generateSchedule);
+    $("#downloadButton").addEventListener("click", exportCsv);
+    $("#closeResults").addEventListener("click", () => $("#scenarioResults").classList.add("hidden"));
+    await generateSchedule();
+  } catch (error) {
+    $("#timetableBody").innerHTML = `<tr><td colspan="6" class="loading-cell">${escapeHtml(error.message)}. Check that the INSTEP server is running.</td></tr>`;
+  }
+}
+
+start();
