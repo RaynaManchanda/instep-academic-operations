@@ -7,7 +7,7 @@ export function generateSchedule(catalog) {
   const slots = catalog.slots.filter(slot => !slot.isBreak).sort((a, b) => a.order - b.order);
   const sessions = catalog.requirements.flatMap(requirement =>
     Array.from({ length: requirement.sessionsPerWeek }, (_, index) => ({
-      id: `${requirement.id}-${index + 1}`, ...requirement
+      ...requirement, id: `${requirement.id}-${index + 1}`
     }))
   );
 
