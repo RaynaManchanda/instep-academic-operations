@@ -1349,3 +1349,148 @@ body[data-theme] .tip-card p {
   font-size:8px;
   line-height:1.5;
 }
+
+
+/* Dashboard layout refinement: use the available canvas instead of stacking
+   every workspace panel into a narrow sidebar. */
+.main-content {
+  max-width:none;
+  padding:0 clamp(22px, 3vw, 48px);
+}
+.content-grid {
+  grid-template-columns:minmax(0, 1.65fr) minmax(320px, .85fr);
+  align-items:start;
+  gap:18px;
+}
+.primary-column,
+.right-column {
+  display:contents;
+}
+.timetable-panel {
+  grid-column:1;
+  grid-row:1;
+}
+.planner-panel {
+  grid-column:2;
+  grid-row:1;
+}
+.scenario-results {
+  grid-column:1 / -1;
+}
+.resources-panel {
+  grid-column:1 / -1;
+}
+.saved-panel {
+  grid-column:1;
+}
+.tip-card {
+  grid-column:2;
+  align-self:start;
+}
+.resources-panel > .resource-list {
+  grid-template-columns:repeat(3, minmax(0, 1fr));
+  column-gap:24px;
+  row-gap:14px;
+}
+.resources-panel > .resource-foot {
+  margin-bottom:4px;
+}
+.resource-manager {
+  margin-top:18px;
+}
+.managed-resource-list {
+  max-height:260px;
+}
+.panel {
+  border-radius:13px;
+  box-shadow:0 3px 14px rgba(31,45,68,.045);
+}
+.stat-card {
+  min-height:116px;
+  border-radius:13px;
+  box-shadow:0 3px 14px rgba(31,45,68,.035);
+}
+.page-heading {
+  padding-top:27px;
+  padding-bottom:20px;
+}
+.page-heading h1 {
+  font-size:31px;
+}
+.timetable td {
+  height:82px;
+}
+.class-card {
+  padding:7px 8px 6px;
+  border-radius:6px;
+}
+.class-card strong {
+  font-size:10px;
+}
+.class-card small {
+  font-size:9px;
+}
+.nav-link {
+  transition:background .16s ease, color .16s ease;
+}
+.nav-link:hover {
+  background:#f5f7fb;
+  color:#34445f;
+}
+.nav-link.active:hover {
+  background:var(--accent-soft);
+  color:var(--accent);
+}
+.primary-button {
+  border-radius:9px;
+}
+.field-control,.select-control {
+  min-height:38px;
+  border-radius:8px;
+}
+@media(max-width:1120px) {
+  .content-grid {
+    grid-template-columns:minmax(0, 1.4fr) minmax(285px, .9fr);
+  }
+}
+@media(max-width:900px) {
+  .primary-column,
+  .right-column {
+    display:contents;
+  }
+  .content-grid {
+    grid-template-columns:1fr 1fr;
+  }
+  .timetable-panel,
+  .resources-panel,
+  .scenario-results {
+    grid-column:1 / -1;
+  }
+  .planner-panel,
+  .saved-panel,
+  .tip-card {
+    grid-column:auto;
+  }
+  .resources-panel > .resource-list {
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+  }
+}
+@media(max-width:600px) {
+  .content-grid {
+    grid-template-columns:minmax(0, 1fr);
+  }
+  .timetable-panel,
+  .planner-panel,
+  .resources-panel,
+  .saved-panel,
+  .tip-card,
+  .scenario-results {
+    grid-column:1;
+  }
+  .resources-panel > .resource-list {
+    grid-template-columns:1fr;
+  }
+  .main-content {
+    padding:0 14px;
+  }
+}
