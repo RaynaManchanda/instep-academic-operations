@@ -1494,3 +1494,25 @@ body[data-theme] .tip-card p {
     padding:0 14px;
   }
 }
+
+/* Authentication screen and account controls */
+.auth-screen {
+  position:fixed; inset:0; z-index:1000; display:grid; place-items:center;
+  padding:24px; background:var(--page,#f6f7f9);
+}
+.auth-screen.hidden { display:none; }
+.auth-card {
+  width:min(100%,420px); padding:34px; display:grid; gap:12px;
+  background:#fff; border:1px solid #e7ebf0; border-radius:16px;
+  box-shadow:0 18px 60px rgba(28,41,60,.09);
+}
+.auth-brand { display:flex; align-items:center; gap:11px; margin-bottom:18px; }
+.auth-card h1 { margin:0; font:700 25px Manrope; color:#1c293c; }
+.auth-card > p { margin:0 0 8px; color:#7d8795; font-size:13px; }
+.auth-card label { margin-top:5px; font-size:11px; font-weight:600; color:#596579; }
+.auth-card .field-control { width:100%; min-height:42px; font-size:13px; }
+.auth-error { color:#b42318!important; font-size:12px!important; }
+.account-menu { display:flex; align-items:center; gap:10px; }
+.account-name { color:#586579; font-size:11px; font-weight:600; }
+.role-readonly { padding:8px 10px; border-radius:7px; background:#f3f5f8; color:#697586; font-size:11px; }
+@media(max-width:560px) { .auth-card { padding:25px 20px; } .account-name { display:none; } }
