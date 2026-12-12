@@ -2,7 +2,7 @@ import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { demoCatalog } from "./data/demo-catalog.js";
-import { generateSchedule, simulateDisruption } from "./domain/scheduler.js";
+import { generateSchedule, simulateDisruption } from "./domain/scheduler.js";\nimport { validateAssignment } from "./domain/constraints.js";
 
 const app = express();
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
