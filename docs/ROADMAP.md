@@ -24,8 +24,8 @@
 - [ ] Add CSV import and bulk validation for institutional data.
 
 ## Milestone 4 — Access control and scheduling quality
-- [ ] Add admin and faculty authentication with secure password hashing.
-- [ ] Add role-based access and institution-level data isolation.
+- [x] Add admin and faculty authentication with bcrypt password hashing and PostgreSQL-backed sessions.
+- [x] Add role-based API permissions for administrator writes and authenticated read access.\n- [ ] Add institution-level data isolation and faculty-specific timetable scoping.
 - [ ] Model faculty availability, workload limits and section blocks.
 - [ ] Improve search and benchmark scheduling quality.
 - [ ] Add approval workflow, audit views and controlled publishing.
