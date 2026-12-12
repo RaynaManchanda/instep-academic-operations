@@ -9,7 +9,7 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "test": "node --test",
-    "check": "node --check src/server.js && node --test"
+    "check": "node --check src/server.js && node --check public/app.js && node --test"
   },
   "dependencies": { "express": "^4.21.2" },
   "devDependencies": {}
