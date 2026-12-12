@@ -149,6 +149,31 @@ function describeDisruption(disruption) {
   return `${typeLabels[disruption.type]} · ${resource || disruption.entityId || ""} · ${disruption.day}${disruption.slotId ? " · " + getById(state.catalog.slots, disruption.slotId)?.label : ""}`;
 }
 
+function renderChangeDetails(alternative) {
+  const score = alternative.score || {};
+  if (score.cancelledSessions) {
+    return `<p class="score-note">${score.cancelledSessions} session(s) are proposed for cancellation. Review the impact before applying this option.</p>`;
+  }
+
+  const changes = score.changes || [];
+  if (!changes.length) return '<p class="score-note">No timetable moves are required.</p>';
+
+  const details = changes.slice(0, 4).map(change => {
+    const previous = state.entries.find(entry => entry.id === change.entryId);
+    const next = alternative.entries.find(entry => entry.id === change.entryId);
+    if (!previous || !next) return "";
+    const subject = getById(state.catalog.subjects, next.subjectId)?.name || next.subjectId;
+    const section = getById(state.catalog.sections, next.sectionId)?.name || next.sectionId;
+    const room = getById(state.catalog.rooms, next.roomId)?.name || next.roomId;
+    const slot = getById(state.catalog.slots, next.slotId)?.label || next.slotId;
+    return `<li><strong>${escapeHtml(subject)}</strong><span>${escapeHtml(section)} · ${escapeHtml(next.day)}, ${escapeHtml(slot)} · ${escapeHtml(room)}</span></li>`;
+  }).filter(Boolean);
+
+  const extraCount = changes.length - details.length;
+  return `<p class="score-note">Change score: ${score.totalCost} · ${changes.length} session move(s) · ${score.gapCount || 0} timetable gap(s)</p>
+    <ul class="change-list">${details.join("")}${extraCount > 0 ? `<li class="more-changes">+${extraCount} more adjustment(s)</li>` : ""}</ul>`;
+}
+
 function renderScenario(result, disruption) {
   const panel = $("#scenarioResults");
   panel.classList.remove("hidden");
@@ -165,7 +190,7 @@ function renderScenario(result, disruption) {
         <strong>${escapeHtml(alternative.label)}</strong>
         ${alternative.recommended ? '<span class="recommend-label">LOWEST DISRUPTION</span>' : ""}
       </div>
-      <p>${alternative.score?.totalCost === 0 ? "No changes required." : `Change score: ${alternative.score?.totalCost ?? "—"} · ${alternative.entries.length} sessions retained`}</p>
+      ${renderChangeDetails(alternative)}
       <div class="alternative-actions">
         <button type="button" data-alternative="${index}">Preview timetable</button>
         <span class="resource-meta">Option ${alternative.rank || index + 1}</span>
