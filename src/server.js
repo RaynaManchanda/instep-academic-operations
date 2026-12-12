@@ -1,11 +1,19 @@
 import express from "express";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { demoCatalog } from "./data/demo-catalog.js";
 import { generateSchedule, simulateDisruption } from "./domain/scheduler.js";
 
 const app = express();
-app.use(express.json({ limit: "100kb" }));
+const currentDir = path.dirname(fileURLToPath(import.meta.url));
 
-app.get("/api/health", (_req, res) => res.json({ status: "ok", service: "INSTEP API", version: "0.1.0" }));
+app.use(express.json({ limit: "100kb" }));
+app.use(express.static(path.resolve(currentDir, "../public")));
+
+app.get("/api/health", (_req, res) => {
+  res.json({ status: "ok", service: "INSTEP API", version: "0.2.0" });
+});
+
 app.get("/api/demo", (_req, res) => res.json(demoCatalog));
 
 app.post("/api/schedule/generate", (_req, res) => {
@@ -14,18 +22,60 @@ app.post("/api/schedule/generate", (_req, res) => {
 });
 
 app.post("/api/scenarios/simulate", (req, res) => {
-  const { disruption } = req.body ?? {};
-  if (!disruption || !["FACULTY_UNAVAILABLE", "ROOM_UNAVAILABLE", "SECTION_CANCELLATION", "CAMPUS_CLOSURE"].includes(disruption.type) ||
-      (disruption.type !== "CAMPUS_CLOSURE" && !disruption.entityId) || !disruption.day) {
-    return res.status(400).json({ error: "Provide a supported disruption with entityId and day." });
+  const { disruption, entries } = req.body ?? {};
+  const supportedTypes = [
+    "FACULTY_UNAVAILABLE",
+    "ROOM_UNAVAILABLE",
+    "SECTION_CANCELLATION",
+    "CAMPUS_CLOSURE"
+  ];
+
+  if (!disruption || !supportedTypes.includes(disruption.type) ||
+      (disruption.type !== "CAMPUS_CLOSURE" && !disruption.entityId) ||
+      !disruption.day) {
+    return res.status(400).json({
+      error: "Choose a supported disruption and an instructional day."
+    });
   }
-  const current = generateSchedule(demoCatalog);
-  const result = simulateDisruption({ entries: current.entries, disruption, catalog: demoCatalog });
+
+  if (disruption.entityId) {
+    const resourceList = disruption.type === "FACULTY_UNAVAILABLE"
+      ? demoCatalog.faculty
+      : disruption.type === "ROOM_UNAVAILABLE"
+        ? demoCatalog.rooms
+        : disruption.type === "SECTION_CANCELLATION"
+          ? demoCatalog.sections
+          : [];
+    if (!resourceList.some(resource => resource.id === disruption.entityId)) {
+      return res.status(400).json({ error: "The selected resource does not exist." });
+    }
+  }
+
+  const sourceEntries = Array.isArray(entries) ? entries : generateSchedule(demoCatalog).entries;
+  const knownIds = new Set(sourceEntries.map(entry => entry.id));
+  if (sourceEntries.some(entry => !entry || !knownIds.has(entry.id))) {
+    return res.status(400).json({ error: "The supplied timetable is invalid." });
+  }
+
+  const result = simulateDisruption({
+    entries: sourceEntries,
+    disruption,
+    catalog: demoCatalog
+  });
   return res.json(result);
+});
+
+app.use((error, _req, res, _next) => {
+  if (error instanceof SyntaxError && "body" in error) {
+    return res.status(400).json({ error: "Request body must contain valid JSON." });
+  }
+  console.error(error);
+  return res.status(500).json({ error: "Something went wrong while processing the request." });
 });
 
 const port = Number(process.env.PORT || 4000);
 if (process.env.NODE_ENV !== "test") {
-  app.listen(port, () => console.log(`INSTEP API listening on http://localhost:${port}`));
+  app.listen(port, () => console.log(`INSTEP is ready at http://localhost:${port}`));
 }
+
 export default app;
