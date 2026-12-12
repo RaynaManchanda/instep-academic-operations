@@ -126,10 +126,10 @@ function renderAcademicResources() {
             : `${getById(state.catalog.sections, item.sectionId)?.name || item.sectionId} · ${item.sessionsPerWeek} sessions/week`;
     return `<article class="managed-resource-item">
       <div><strong>${escapeHtml(item.name || item.id)}</strong><small>${escapeHtml(item.id)} · ${escapeHtml(detail)}</small></div>
-      <div class="managed-resource-actions">
+      ${currentUser?.role === "ADMIN" ? `<div class="managed-resource-actions">
         <button type="button" data-edit-resource="${escapeHtml(item.id)}">Edit</button>
         <button type="button" data-delete-resource="${escapeHtml(item.id)}">Delete</button>
-      </div>
+      </div>` : ""}
     </article>`;
   }).join("") : '<p class="saved-empty">No records in this category.</p>';
 
