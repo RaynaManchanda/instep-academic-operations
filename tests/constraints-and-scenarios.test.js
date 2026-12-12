@@ -12,7 +12,7 @@ test("faculty, room and section collisions are hard failures", () => {
   const cases = [
     [{ ...existing, id: "E-2", sectionId: "CSE-B", facultyId: "F-01", roomId: "R-102" }, "FACULTY_CONFLICT"],
     [{ ...existing, id: "E-2", sectionId: "CSE-B", facultyId: "F-03", roomId: "R-101" }, "ROOM_CONFLICT"],
-    [{ ...existing, id: "E-2", facultyId: "F-03", roomId: "R-102" }, "SECTION_CONFLICT"]
+    [{ ...existing, id: "E-2", facultyId: "F-03", subjectId: "CS-202", roomId: "LAB-1" }, "SECTION_CONFLICT"]
   ];
   for (const [candidate, expectedCode] of cases) {
     const result = validateAssignment(candidate, [existing], demoCatalog);
