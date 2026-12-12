@@ -163,6 +163,17 @@
             <div class="resource-foot">Sample data · not connected to a live campus system</div>
           </section>
 
+          <section class="panel saved-panel" id="savedSchedules">
+            <div class="panel-heading compact"><div><div class="section-kicker">TIMETABLE LIBRARY</div><h2>Saved schedules</h2><p>Keep versions and return to earlier plans.</p></div><span class="resource-count" id="savedCount">0</span></div>
+            <form id="saveScheduleForm" class="save-form">
+              <label for="scheduleName">Schedule name</label>
+              <input id="scheduleName" class="field-control" maxlength="120" value="CSE weekly timetable" required>
+              <button class="primary-button full-width" id="saveScheduleButton" type="submit">Save current timetable <span>↓</span></button>
+            </form>
+            <div class="saved-status" id="savedStatus" role="status">Checking database connection…</div>
+            <div class="saved-list" id="savedList"></div>
+          </section>
+
           <section class="tip-card">
             <div class="tip-icon">✦</div>
             <div><strong>Built around real constraints</strong><p>Room capacity, faculty availability and protected breaks are treated as hard rules—not preferences.</p></div>
