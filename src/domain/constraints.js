@@ -1,0 +1,29 @@
+export const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+
+export function validateAssignment(candidate, entries, catalog) {
+  const { day, slotId, sectionId, facultyId, roomId, subjectId } = candidate;
+  const slot = catalog.slots.find(item => item.id === slotId);
+  const section = catalog.sections.find(item => item.id === sectionId);
+  const subject = catalog.subjects.find(item => item.id === subjectId);
+  const room = catalog.rooms.find(item => item.id === roomId);
+
+  if (!DAYS.includes(day)) return fail("INVALID_DAY", "The selected day is not an instructional day.");
+  if (!slot) return fail("UNKNOWN_SLOT", "The selected time slot does not exist.");
+  if (slot.isBreak) return fail("BREAK_SLOT", "Classes cannot be assigned during a protected break.");
+  if (!section || !subject || !room) return fail("UNKNOWN_RESOURCE", "Section, subject or room was not found.");
+  if (!catalog.faculty.some(item => item.id === facultyId)) return fail("UNKNOWN_FACULTY", "Faculty member was not found.");
+  if (room.capacity < section.size) return fail("ROOM_CAPACITY", "Room capacity is below section size.");
+  if (subject.roomType && room.type !== subject.roomType) return fail("ROOM_TYPE", `Subject requires a ${subject.roomType} room.`);
+
+  const collision = entries.find(entry => entry.day === day && entry.slotId === slotId &&
+    (entry.sectionId === sectionId || entry.facultyId === facultyId || entry.roomId === roomId));
+  if (collision) {
+    const resource = collision.sectionId === sectionId ? "SECTION" : collision.facultyId === facultyId ? "FACULTY" : "ROOM";
+    return fail(`${resource}_CONFLICT`, `${resource.toLowerCase()} is already scheduled in this slot.`, collision.id);
+  }
+  return { valid: true, violations: [] };
+}
+
+function fail(code, message, conflictingEntryId = null) {
+  return { valid: false, violations: [{ code, message, conflictingEntryId }] };
+}
