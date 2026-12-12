@@ -257,6 +257,10 @@ async function saveCurrentSchedule(event) {
 }
 
 async function generateSchedule() {
+  if (state.activeScheduleId) {
+    state.activeScheduleId = null;
+    $("#scheduleName").value = "CSE weekly timetable";
+  }
   const button = $("#generateButton");
   button.disabled = true;
   try {
