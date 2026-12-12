@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS faculty_subject_qualifications (
 
 CREATE TABLE IF NOT EXISTS teaching_requirements (
   id VARCHAR(40) PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
   section_id VARCHAR(40) NOT NULL REFERENCES academic_sections(id) ON DELETE RESTRICT,
   subject_id VARCHAR(40) NOT NULL REFERENCES academic_subjects(id) ON DELETE RESTRICT,
   faculty_id VARCHAR(40) NOT NULL REFERENCES academic_faculty(id) ON DELETE RESTRICT,
@@ -72,9 +73,9 @@ INSERT INTO faculty_subject_qualifications (faculty_id, subject_id) VALUES
   ('F-03', 'CS-201')
 ON CONFLICT DO NOTHING;
 
-INSERT INTO teaching_requirements (id, section_id, subject_id, faculty_id, sessions_per_week, room_type) VALUES
-  ('REQ-1', 'CSE-A', 'CS-201', 'F-01', 3, 'CLASSROOM'),
-  ('REQ-2', 'CSE-A', 'CS-202', 'F-02', 2, 'LAB'),
-  ('REQ-3', 'CSE-B', 'CS-203', 'F-03', 3, 'CLASSROOM'),
-  ('REQ-4', 'CSE-B', 'CS-202', 'F-02', 2, 'LAB')
+INSERT INTO teaching_requirements (id, name, section_id, subject_id, faculty_id, sessions_per_week, room_type) VALUES
+  ('REQ-1', 'Data Structures · CSE A', 'CSE-A', 'CS-201', 'F-01', 3, 'CLASSROOM'),
+  ('REQ-2', 'Database Systems Lab · CSE A', 'CSE-A', 'CS-202', 'F-02', 2, 'LAB'),
+  ('REQ-3', 'Computer Networks · CSE B', 'CSE-B', 'CS-203', 'F-03', 3, 'CLASSROOM'),
+  ('REQ-4', 'Database Systems Lab · CSE B', 'CSE-B', 'CS-202', 'F-02', 2, 'LAB')
 ON CONFLICT (id) DO NOTHING;
