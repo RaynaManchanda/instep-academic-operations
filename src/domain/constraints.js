@@ -15,7 +15,8 @@ export function validateAssignment(candidate, entries, catalog) {
   if (!faculty) return fail("UNKNOWN_FACULTY", "Faculty member was not found.");
   if (faculty.qualifiedSubjectIds && !faculty.qualifiedSubjectIds.includes(subjectId)) return fail("FACULTY_NOT_QUALIFIED", "Faculty member is not assigned to teach this subject.");
   if (room.capacity < section.size) return fail("ROOM_CAPACITY", "Room capacity is below section size.");
-  if (subject.roomType && room.type !== subject.roomType) return fail("ROOM_TYPE", `Subject requires a ${subject.roomType} room.`);
+  const requiredRoomType = candidate.roomType || subject.roomType;
+  if (requiredRoomType && room.type !== requiredRoomType) return fail("ROOM_TYPE", `This session requires a ${requiredRoomType} room.`);
 
   const collision = entries.find(entry => entry.day === day && entry.slotId === slotId &&
     (entry.sectionId === sectionId || entry.facultyId === facultyId || entry.roomId === roomId));
