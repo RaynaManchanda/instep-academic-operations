@@ -11,7 +11,9 @@ export function validateAssignment(candidate, entries, catalog) {
   if (!slot) return fail("UNKNOWN_SLOT", "The selected time slot does not exist.");
   if (slot.isBreak) return fail("BREAK_SLOT", "Classes cannot be assigned during a protected break.");
   if (!section || !subject || !room) return fail("UNKNOWN_RESOURCE", "Section, subject or room was not found.");
-  const faculty = catalog.faculty.find(item => item.id === facultyId);\n  if (!faculty) return fail("UNKNOWN_FACULTY", "Faculty member was not found.");\n  if (faculty.qualifiedSubjectIds && !faculty.qualifiedSubjectIds.includes(subjectId)) return fail("FACULTY_NOT_QUALIFIED", "Faculty member is not assigned to teach this subject.");
+  const faculty = catalog.faculty.find(item => item.id === facultyId);
+  if (!faculty) return fail("UNKNOWN_FACULTY", "Faculty member was not found.");
+  if (faculty.qualifiedSubjectIds && !faculty.qualifiedSubjectIds.includes(subjectId)) return fail("FACULTY_NOT_QUALIFIED", "Faculty member is not assigned to teach this subject.");
   if (room.capacity < section.size) return fail("ROOM_CAPACITY", "Room capacity is below section size.");
   if (subject.roomType && room.type !== subject.roomType) return fail("ROOM_TYPE", `Subject requires a ${subject.roomType} room.`);
 
