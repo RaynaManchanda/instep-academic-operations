@@ -137,7 +137,6 @@ async function validateResourceRelationships(type, record) {
 app.post("/api/catalog/:type", async (req, res, next) => {
   const { type } = req.params;
   if (!RESOURCE_TYPES.has(type)) return res.status(404).json({ error: "Resource type not found." });
-  if (req.body?.id !== id) return res.status(400).json({ error: "A record ID cannot be changed after creation." });
   const invalid = validateResourceInput(type, req.body);
   if (invalid) return res.status(400).json({ error: invalid });
   try {
@@ -151,6 +150,7 @@ app.post("/api/catalog/:type", async (req, res, next) => {
 app.put("/api/catalog/:type/:id", async (req, res, next) => {
   const { type, id } = req.params;
   if (!RESOURCE_TYPES.has(type)) return res.status(404).json({ error: "Resource type not found." });
+  if (req.body?.id !== id) return res.status(400).json({ error: "A record ID cannot be changed after creation." });
   const invalid = validateResourceInput(type, req.body);
   if (invalid) return res.status(400).json({ error: invalid });
   try {
