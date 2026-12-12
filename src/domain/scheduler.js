@@ -21,7 +21,7 @@ export function generateSchedule(catalog) {
     const subject = catalog.subjects.find(item => item.id === session.subjectId);
     const faculty = catalog.faculty.find(item => item.id === session.facultyId);
     const candidateRooms = catalog.rooms.filter(room =>
-      room.capacity >= section.size && (!subject.roomType || room.type === subject.roomType));
+      room.capacity >= section.size && (!(session.roomType || subject.roomType) || room.type === (session.roomType || subject.roomType)));
     let placed = false;
 
     for (const day of DAYS) {
@@ -31,7 +31,7 @@ export function generateSchedule(catalog) {
         for (const room of candidateRooms) {
           const candidate = {
             id: session.id, requirementId: session.id, day, slotId: slot.id,
-            sectionId: section.id, subjectId: subject.id, facultyId: faculty.id, roomId: room.id
+            sectionId: section.id, subjectId: subject.id, facultyId: faculty.id, roomId: room.id, roomType: session.roomType || subject.roomType
           };
           if (validateAssignment(candidate, entries, catalog).valid) {
             entries.push(candidate);
