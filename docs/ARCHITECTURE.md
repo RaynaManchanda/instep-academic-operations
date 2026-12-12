@@ -1,31 +1,42 @@
 # INSTEP architecture
 
-## First implementation slice
+## Current application
 
 ```text
-HTTP API (Express)
-   |-- /api/health
-   |-- /api/demo
-   |-- /api/schedule/generate
-   |-- /api/scenarios/simulate
-          |
-          v
-Domain services
-   |-- scheduler: deterministic session placement and scenario search
-   |-- constraints: hard-rule validation
-   |-- scoring: transparent weighted disruption cost and student-gap penalty
-          |
-          v
-Synthetic academic catalog (demo only)
+Browser dashboard
+  |-- weekly timetable and filters
+  |-- disruption planner and alternative preview
+  |-- saved schedules and version history
+  |
+  v
+Express API
+  |-- schedule generation and scenario simulation
+  |-- timetable validation
+  |-- schedule and version endpoints
+  |
+  +---- Domain services
+  |       |-- scheduler
+  |       |-- hard constraints
+  |       |-- disruption scoring
+  |
+  +---- PostgreSQL
+          |-- timetable_schedules
+          |-- timetable_versions
+          |-- schedule_audit_events
 ```
+
+## Persistence model
+
+A schedule is a named container. Each save creates a new numbered version with a JSONB timetable snapshot and metrics. Versions are not overwritten. Restoring a version appends a new version copied from the selected historical snapshot. The schedule write and audit event are committed together.
 
 ## Design guarantees
 
-- The scheduler validates section, faculty, room, capacity, room type and protected-break rules before placement.
-- A disruption scenario is evaluated against an immutable input timetable. Candidate alternatives are returned as proposals; the active timetable is never persisted or changed.
-- Hard constraints are validated before an alternative is scored. The score cannot compensate for a hard-rule violation.
-- The score breakdown is returned with every alternative so the recommendation can be inspected.
+- Timetable entries are validated against the current synthetic catalogue before they can be saved.
+- Hard constraints are checked before alternatives are scored.
+- Scenario simulation does not mutate the submitted timetable.
+- Database writes use parameterized queries and transactions.
+- The API reports database configuration and connectivity separately from the scheduling engine.
 
 ## Current limitations
 
-This is an initial heuristic baseline. It does not yet solve a global optimization problem, guarantee the best possible timetable, support co-taught sessions, model faculty availability/preferences, or persist approved versions. Those are explicit future milestones, not claimed capabilities.
+The catalogue is still synthetic and in code. Authentication, tenant isolation, faculty and room management, approval workflow, and institutional data import are not implemented yet. The scheduler remains a deterministic heuristic baseline; it does not guarantee a globally optimal timetable.
