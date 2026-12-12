@@ -4,6 +4,7 @@
 
 ```text
 Browser dashboard
+  |-- sign-in, sign-out and role-aware workspace
   |-- weekly timetable and filters
   |-- academic resource manager
   |-- disruption planner and alternative preview
@@ -21,8 +22,8 @@ Express API
   |       |-- hard constraints
   |       |-- disruption scoring
   |
-  +---- PostgreSQL
-          |-- academic_sections
+  +---- Authentication services
+  |       |-- bcrypt password hashing\n  |       |-- PostgreSQL-backed sessions\n  |       |-- CSRF and role middleware\n  |\n  +---- PostgreSQL\n          |-- academic_sections
           |-- academic_faculty
           |-- academic_rooms
           |-- academic_subjects
@@ -30,7 +31,7 @@ Express API
           |-- teaching_requirements
           |-- timetable_schedules
           |-- timetable_versions
-          |-- app_users\n          |-- sessions\n          |-- schedule_audit_events
+          |-- app_users\n          |-- sessions\n          |-- app_users\n          |-- sessions\n          |-- schedule_audit_events
 ```
 
 ## Academic catalogue
