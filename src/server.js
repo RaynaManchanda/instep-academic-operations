@@ -98,8 +98,25 @@ function validateResourceInput(type, record) {
   if (type === "sections" && (!Number.isInteger(record.size) || record.size < 1 || record.size > 500)) return "Section size must be between 1 and 500.";
   if (type === "rooms" && (!["CLASSROOM", "LAB"].includes(record.type) || !Number.isInteger(record.capacity) || record.capacity < 1 || record.capacity > 1000)) return "Choose a room type and a capacity between 1 and 1,000.";
   if (type === "subjects" && record.roomType !== null && record.roomType !== "CLASSROOM" && record.roomType !== "LAB") return "Choose a valid room requirement.";
+  if (type === "requirements" && record.roomType !== null && record.roomType !== "CLASSROOM" && record.roomType !== "LAB") return "Choose a valid room requirement.";
   if (type === "faculty" && (!Array.isArray(record.qualifiedSubjectIds) || record.qualifiedSubjectIds.some(id => typeof id !== "string"))) return "Choose the subjects this faculty member can teach.";
   if (type === "requirements" && (!Number.isInteger(record.sessionsPerWeek) || record.sessionsPerWeek < 1 || record.sessionsPerWeek > 10 || !record.sectionId || !record.subjectId || !record.facultyId)) return "Choose a section, subject, faculty member and 1–10 weekly sessions.";
+  return null;
+}
+
+async function validateResourceRelationships(type, record) {
+  const catalog = await getAcademicCatalog();
+  if (type === "faculty" && record.qualifiedSubjectIds.some(id => !catalog.subjects.some(subject => subject.id === id))) {
+    return "A selected subject does not exist.";
+  }
+  if (type === "requirements") {
+    const section = catalog.sections.find(item => item.id === record.sectionId);
+    const subject = catalog.subjects.find(item => item.id === record.subjectId);
+    const faculty = catalog.faculty.find(item => item.id === record.facultyId);
+    if (!section || !subject || !faculty) return "Choose existing section, subject and faculty records.";
+    if (!faculty.qualifiedSubjectIds.includes(subject.id)) return "This faculty member is not qualified to teach the selected subject.";
+    if (record.roomType && subject.roomType && record.roomType !== subject.roomType) return "The teaching requirement conflicts with the subject's room type.";
+  }
   return null;
 }
 
@@ -109,6 +126,8 @@ app.post("/api/catalog/:type", async (req, res, next) => {
   const invalid = validateResourceInput(type, req.body);
   if (invalid) return res.status(400).json({ error: invalid });
   try {
+    const relationshipError = await validateResourceRelationships(type, req.body);
+    if (relationshipError) return res.status(400).json({ error: relationshipError });
     const item = await saveAcademicResource(type, req.body);
     return res.status(201).json({ item });
   } catch (error) { next(error); }
@@ -120,6 +139,8 @@ app.put("/api/catalog/:type/:id", async (req, res, next) => {
   const invalid = validateResourceInput(type, req.body);
   if (invalid) return res.status(400).json({ error: invalid });
   try {
+    const relationshipError = await validateResourceRelationships(type, req.body);
+    if (relationshipError) return res.status(400).json({ error: relationshipError });
     const current = await listAcademicResources(type);
     if (!current.some(item => item.id === id)) return res.status(404).json({ error: "Academic resource not found." });
     const item = await saveAcademicResource(type, req.body, id);
