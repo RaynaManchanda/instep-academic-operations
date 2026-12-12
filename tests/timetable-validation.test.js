@@ -24,7 +24,8 @@ test("rejects duplicate session IDs", () => {
 
 test("rejects a session assigned to an unqualified faculty member", () => {
   const entries = generateSchedule(demoCatalog).entries;
-  const unqualifiedFaculty = demoCatalog.faculty.find(item => !item.qualifiedSubjectIds.includes(entries[0].subjectId));\n  const invalid = { ...entries[0], facultyId: unqualifiedFaculty.id };
+  const unqualifiedFaculty = demoCatalog.faculty.find(item => !item.qualifiedSubjectIds.includes(entries[0].subjectId));
+  const invalid = { ...entries[0], facultyId: unqualifiedFaculty.id };
   const result = validateTimetableEntries([invalid], demoCatalog);
   assert.equal(result.valid, false);
   assert.match(result.error, /not assigned to teach/i);
