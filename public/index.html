@@ -12,7 +12,21 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div class="app-shell">
+  <section class="auth-screen" id="authScreen" aria-labelledby="authTitle">
+    <form class="auth-card" id="loginForm">
+      <div class="auth-brand"><span class="brand-mark">in</span><span class="brand-copy"><strong>instep</strong><small>ACADEMIC OPERATIONS</small></span></div>
+      <div class="section-kicker">SECURE WORKSPACE</div>
+      <h1 id="authTitle">Sign in to INSTEP</h1>
+      <p>Access your institution's academic operations workspace.</p>
+      <label for="loginEmail">Email address</label>
+      <input id="loginEmail" class="field-control" type="email" autocomplete="username" required maxlength="254">
+      <label for="loginPassword">Password</label>
+      <input id="loginPassword" class="field-control" type="password" autocomplete="current-password" required maxlength="72">
+      <button class="primary-button full-width" id="loginButton" type="submit">Sign in</button>
+      <p class="auth-error hidden" id="loginError" role="alert"></p>
+    </form>
+  </section>
+  <div class="app-shell" id="appShell">
     <aside class="sidebar">
       <a class="brand" href="/" aria-label="INSTEP home">
         <span class="brand-mark">in</span>
@@ -66,7 +80,7 @@
           </details>
           <span class="demo-pill"><span></span> DEMO DATA</span>
           <button class="icon-button" id="refreshButton" aria-label="Regenerate timetable" title="Regenerate timetable">↻</button>
-          <div class="top-avatar">IN</div>
+          <div class="account-menu"><span class="account-name" id="accountName"></span><button class="subtle-button" id="logoutButton" type="button">Sign out</button></div>
         </div>
       </header>
 
