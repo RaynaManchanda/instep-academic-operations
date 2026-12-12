@@ -270,8 +270,50 @@ function exportCsv() {
   URL.revokeObjectURL(url);
 }
 
+function applyAppearance(theme, pattern) {
+  const allowedThemes = ["indigo", "orange", "forest", "rose", "slate"];
+  const allowedPatterns = ["plain", "dots", "grid", "diagonal"];
+  const selectedTheme = allowedThemes.includes(theme) ? theme : "indigo";
+  const selectedPattern = allowedPatterns.includes(pattern) ? pattern : "plain";
+
+  document.body.dataset.theme = selectedTheme;
+  document.body.dataset.pattern = selectedPattern;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute(
+    "content",
+    getComputedStyle(document.body).getPropertyValue("--page").trim() || "#f6f7f9"
+  );
+  $("#themeSelect").value = selectedTheme;
+  $("#patternSelect").value = selectedPattern;
+}
+
+function setupAppearance() {
+  let saved = {};
+  try {
+    saved = JSON.parse(localStorage.getItem("instep-appearance") || "{}");
+  } catch {
+    saved = {};
+  }
+
+  applyAppearance(saved.theme, saved.pattern);
+  const menu = $(".appearance-menu");
+
+  const save = () => {
+    const theme = $("#themeSelect").value;
+    const pattern = $("#patternSelect").value;
+    applyAppearance(theme, pattern);
+    localStorage.setItem("instep-appearance", JSON.stringify({ theme, pattern }));
+  };
+
+  $("#themeSelect").addEventListener("change", save);
+  $("#patternSelect").addEventListener("change", save);
+  document.addEventListener("click", event => {
+    if (!menu.contains(event.target)) menu.open = false;
+  });
+}
+
 async function start() {
   try {
+    setupAppearance();
     state.catalog = await request("/api/demo");
     populateDisruptionFields();
     populateSlots();
