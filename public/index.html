@@ -160,7 +160,24 @@
           <section class="panel resources-panel" id="resources">
             <div class="panel-heading compact"><div><div class="section-kicker">RESOURCE WORKLOAD</div><h2>Resources</h2></div><span class="resource-count" id="resourceTotal">—</span></div>
             <div class="resource-list" id="resourceList"></div>
-            <div class="resource-foot">Sample data · not connected to a live campus system</div>
+            <div class="resource-foot">Workload based on the current timetable.</div>
+            <div class="resource-manager">
+              <div class="resource-manager-heading"><strong>Academic records</strong><span>Manage workspace data</span></div>
+              <div class="resource-tabs" role="tablist" aria-label="Academic record type">
+                <button type="button" class="resource-tab active" data-resource-tab="sections">Sections</button>
+                <button type="button" class="resource-tab" data-resource-tab="faculty">Faculty</button>
+                <button type="button" class="resource-tab" data-resource-tab="rooms">Rooms</button>
+                <button type="button" class="resource-tab" data-resource-tab="subjects">Subjects</button>
+                <button type="button" class="resource-tab" data-resource-tab="requirements">Teaching</button>
+              </div>
+              <div class="managed-resource-list" id="managedResourceList"></div>
+              <form id="resourceForm" class="resource-form">
+                <div class="resource-form-title"><strong id="resourceFormTitle">Add section</strong><button type="button" class="text-button hidden" id="cancelResourceEdit">Cancel edit</button></div>
+                <div id="resourceFields"></div>
+                <div class="resource-form-actions"><button type="submit" class="primary-button" id="resourceSubmit">Add record</button></div>
+                <p class="resource-form-status" id="resourceFormStatus" role="status">Connect PostgreSQL to edit academic records.</p>
+              </form>
+            </div>
           </section>
 
           <section class="panel saved-panel" id="savedSchedules">
