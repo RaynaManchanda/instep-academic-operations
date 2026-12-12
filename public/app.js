@@ -261,8 +261,7 @@ function exportCsv() {
     ];
     return values.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",");
   });
-  const blob = new Blob([[headings.join(","), ...lines].join("
-")], { type: "text/csv;charset=utf-8" });
+  const blob = new Blob([[headings.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
