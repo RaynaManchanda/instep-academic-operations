@@ -44,6 +44,10 @@ test("multi-session disruption alternatives retain every timetable session", () 
   for (const alternative of result.alternatives) {
     assert.equal(alternative.entries.length, schedule.entries.length);
     assert.deepEqual(new Set(alternative.entries.map(entry => entry.id)), new Set(schedule.entries.map(entry => entry.id)));
+    for (const entry of alternative.entries) {
+      const faculty = demoCatalog.faculty.find(item => item.id === entry.facultyId);
+      assert.ok(faculty.qualifiedSubjectIds.includes(entry.subjectId));
+    }
   }
 });
 
