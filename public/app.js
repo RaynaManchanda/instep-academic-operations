@@ -1,4 +1,4 @@
-const state = { catalog: null, entries: [], previewEntries: null, alternatives: [], selectedSection: "all" };
+const state = { catalog: null, entries: [], previewEntries: null, alternatives: [], selectedSection: "all", savedSchedules: [], activeScheduleId: null, expandedScheduleId: null };
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const $ = selector => document.querySelector(selector);
 
@@ -115,6 +115,145 @@ function populateSlots() {
     state.catalog.slots.filter(slot => !slot.isBreak).map(slot =>
       `<option value="${escapeHtml(slot.id)}">${escapeHtml(slot.label)}</option>`
     ).join("");
+}
+
+async function refreshSavedSchedules() {
+  try {
+    const result = await request("/api/schedules");
+    state.savedSchedules = result.schedules;
+    $("#savedStatus").textContent = result.schedules.length
+      ? "Stored in your PostgreSQL database."
+      : "No saved timetables yet.";
+    renderSavedSchedules();
+  } catch (error) {
+    state.savedSchedules = [];
+    $("#savedStatus").textContent = error.message.includes("DATABASE_URL")
+      ? "Connect PostgreSQL to enable saved schedules."
+      : error.message;
+    renderSavedSchedules();
+  }
+}
+
+function renderSavedSchedules() {
+  $("#savedCount").textContent = state.savedSchedules.length;
+  const list = $("#savedList");
+  if (!state.savedSchedules.length) {
+    list.innerHTML = '<p class="saved-empty">Your saved timetables will appear here.</p>';
+    return;
+  }
+
+  list.innerHTML = state.savedSchedules.map(schedule => {
+    const expanded = state.expandedScheduleId === schedule.id;
+    return `<article class="saved-item">
+      <div class="saved-item-main">
+        <div class="saved-item-copy">
+          <strong>${escapeHtml(schedule.name)}</strong>
+          <small>Version ${schedule.latestVersion || 1} · Updated ${new Date(schedule.updatedAt).toLocaleDateString()}</small>
+        </div>
+        <button class="saved-action" type="button" data-open-schedule="${schedule.id}">Open</button>
+        <button class="saved-action muted" type="button" data-history-schedule="${schedule.id}">${expanded ? "Hide" : "History"}</button>
+      </div>
+      ${expanded ? '<div class="saved-history" data-history-content="' + schedule.id + '"><span>Loading versions…</span></div>' : ""}
+    </article>`;
+  }).join("");
+
+  list.querySelectorAll("[data-open-schedule]").forEach(button => {
+    button.addEventListener("click", () => openSavedSchedule(button.dataset.openSchedule));
+  });
+  list.querySelectorAll("[data-history-schedule]").forEach(button => {
+    button.addEventListener("click", () => toggleScheduleHistory(button.dataset.historySchedule));
+  });
+  if (state.expandedScheduleId) loadScheduleHistory(state.expandedScheduleId);
+}
+
+async function openSavedSchedule(scheduleId) {
+  try {
+    const schedule = await request(`/api/schedules/${scheduleId}`);
+    const latest = schedule.versions[0];
+    if (!latest) throw new Error("This timetable has no saved versions.");
+    state.activeScheduleId = schedule.id;
+    state.entries = latest.entries;
+    state.previewEntries = null;
+    $("#restoreTimetable").classList.add("hidden");
+    $("#scheduleName").value = schedule.name;
+    renderSummary();
+    renderTimetable();
+    showToast(`Opened ${schedule.name}, version ${latest.version}.`);
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+async function toggleScheduleHistory(scheduleId) {
+  state.expandedScheduleId = state.expandedScheduleId === scheduleId ? null : scheduleId;
+  renderSavedSchedules();
+}
+
+async function loadScheduleHistory(scheduleId) {
+  const container = document.querySelector(`[data-history-content="${scheduleId}"]`);
+  if (!container) return;
+  try {
+    const schedule = await request(`/api/schedules/${scheduleId}`);
+    container.innerHTML = schedule.versions.map(version => `
+      <div class="version-row">
+        <div><strong>Version ${version.version}</strong><small>${escapeHtml(version.changeNote || "Saved timetable")} · ${new Date(version.createdAt).toLocaleString()}</small></div>
+        <button class="saved-action muted" type="button" data-restore-version="${version.id}">Restore</button>
+      </div>`
+    ).join("");
+    container.querySelectorAll("[data-restore-version]").forEach(button => {
+      button.addEventListener("click", () => restoreSavedVersion(scheduleId, button.dataset.restoreVersion));
+    });
+  } catch (error) {
+    container.textContent = error.message;
+  }
+}
+
+async function restoreSavedVersion(scheduleId, versionId) {
+  try {
+    const result = await request(`/api/schedules/${scheduleId}/restore`, {
+      method: "POST",
+      body: JSON.stringify({ versionId })
+    });
+    state.activeScheduleId = scheduleId;
+    state.entries = result.entries;
+    state.previewEntries = null;
+    $("#restoreTimetable").classList.add("hidden");
+    renderSummary();
+    renderTimetable();
+    await refreshSavedSchedules();
+    showToast(`Restored as new version ${result.version}.`);
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+async function saveCurrentSchedule(event) {
+  event.preventDefault();
+  const button = $("#saveScheduleButton");
+  const name = $("#scheduleName").value.trim();
+  if (!name) return showToast("Enter a name for this timetable.");
+  if (!state.entries.length) return showToast("Generate a timetable before saving.");
+  button.disabled = true;
+  button.textContent = "Saving…";
+  try {
+    const result = state.activeScheduleId
+      ? await request(`/api/schedules/${state.activeScheduleId}/versions`, {
+          method: "POST",
+          body: JSON.stringify({ entries: state.entries, changeNote: "Saved from the timetable dashboard" })
+        })
+      : await request("/api/schedules", {
+          method: "POST",
+          body: JSON.stringify({ name, entries: state.entries })
+        });
+    state.activeScheduleId = result.id || state.activeScheduleId;
+    await refreshSavedSchedules();
+    showToast(`Timetable saved as version ${result.version || result.latestVersion}.`);
+  } catch (error) {
+    showToast(error.message);
+  } finally {
+    button.disabled = false;
+    button.innerHTML = 'Save current timetable <span>↓</span>';
+  }
 }
 
 async function generateSchedule() {
@@ -324,6 +463,7 @@ async function start() {
       });
     });
     $("#disruptionType").addEventListener("change", populateDisruptionFields);
+    $("#saveScheduleForm").addEventListener("submit", saveCurrentSchedule);
     $("#sectionFilter").addEventListener("change", event => {
       state.selectedSection = event.target.value;
       renderTimetable();
@@ -340,6 +480,7 @@ async function start() {
     });
     $("#closeResults").addEventListener("click", () => $("#scenarioResults").classList.add("hidden"));
     await generateSchedule();
+    await refreshSavedSchedules();
   } catch (error) {
     $("#timetableBody").innerHTML = `<tr><td colspan="6" class="loading-cell">${escapeHtml(error.message)}. Check that the INSTEP server is running.</td></tr>`;
   }
