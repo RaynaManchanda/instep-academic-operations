@@ -12,12 +12,18 @@
     "start": "node src/server.js",
     "test": "node --test",
     "check": "node --check src/server.js && node --check public/app.js && node --check src/data/database.js && node --check src/data/migrate.js && node --check src/data/schedule-repository.js && node --check src/data/academic-resource-repository.js && node --check src/domain/scheduler.js && node --test",
-    "db:migrate": "node src/data/migrate.js"
+    "db:migrate": "node src/data/migrate.js",
+    "admin:create": "node scripts/create-admin.js"
   },
   "dependencies": {
     "express": "^4.21.2",
     "pg": "^8.13.1",
-    "dotenv": "^16.4.7"
+    "dotenv": "^16.4.7",
+    "bcryptjs": "^2.4.3",
+    "connect-pg-simple": "^10.0.0",
+    "express-rate-limit": "^7.5.0",
+    "express-session": "^1.18.1",
+    "helmet": "^8.0.0"
   },
   "devDependencies": {}
 }
