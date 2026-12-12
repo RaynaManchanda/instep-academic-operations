@@ -1,6 +1,6 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { pool, isDatabaseConfigured } from "../src/data/database.js";
@@ -16,8 +16,11 @@ if (!enabled) {
   test("PostgreSQL persistence integration (set DATABASE_URL to run)", { skip: "DATABASE_URL is not configured" }, () => {});
 } else {
   before(async () => {
-    const migration = await readFile(path.join(currentDir, "../src/data/migrations/001_timetable_versions.sql"), "utf8");
-    await pool.query(migration);
+    const migrationDir = path.join(currentDir, "../src/data/migrations");
+    const migrations = (await readdir(migrationDir)).filter(file => file.endsWith(".sql")).sort();
+    for (const file of migrations) {
+      await pool.query(await readFile(path.join(migrationDir, file), "utf8"));
+    }
     await pool.query("TRUNCATE schedule_audit_events, timetable_versions, timetable_schedules CASCADE");
   });
 
@@ -60,7 +63,6 @@ if (!enabled) {
     assert.equal(listed.length, 1);
     assert.equal(listed[0].latestVersion, 3);
   });
-}
 
   test("academic records can be created, edited and removed with their relationships", async () => {
     const subject = { id: "TST-SUB", name: "Test Systems", roomType: "CLASSROOM" };
@@ -103,3 +105,4 @@ if (!enabled) {
     assert.equal(catalog.sections.some(item => item.id === section.id), false);
     assert.equal(catalog.subjects.some(item => item.id === subject.id), false);
   });
+}
