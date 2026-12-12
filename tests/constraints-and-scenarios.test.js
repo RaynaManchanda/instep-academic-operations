@@ -64,3 +64,15 @@ test("slot-scoped campus closure permits another slot on the same day", () => {
     assert.ok(alternative.entries.every(entry => entry.day !== "Monday" || entry.slotId !== "P1"));
   }
 });
+
+test("a teaching requirement can override the subject's default room type", () => {
+  const catalog = structuredClone(demoCatalog);
+  const requirement = catalog.requirements.find(item => item.id === "REQ-1");
+  requirement.roomType = "LAB";
+
+  const result = generateSchedule(catalog);
+  const sessions = result.entries.filter(entry => entry.id.startsWith("REQ-1-"));
+  assert.equal(sessions.length, requirement.sessionsPerWeek);
+  assert.ok(sessions.every(entry => entry.roomType === "LAB"));
+  assert.ok(sessions.every(entry => catalog.rooms.find(room => room.id === entry.roomId).type === "LAB"));
+});
