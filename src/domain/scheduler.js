@@ -131,7 +131,7 @@ function isAffected(entry, disruption) {
 
 function candidateAssignments(entry, disruption, base, catalog) {
   const candidates = [];
-  const days = disruption.type === "CAMPUS_CLOSURE" ? DAYS.filter(day => day !== disruption.day) : DAYS;
+  const days = DAYS;
   const facultyOptions = disruption.type === "FACULTY_UNAVAILABLE"
     ? catalog.faculty.filter(item => item.id !== disruption.entityId).map(item => item.id)
     : [entry.facultyId];
@@ -142,6 +142,9 @@ function candidateAssignments(entry, disruption, base, catalog) {
   for (const day of days) for (const slot of catalog.slots.filter(item => !item.isBreak)) {
     for (const facultyId of facultyOptions) for (const roomId of roomOptions) {
       const candidate = { ...entry, day, slotId: slot.id, facultyId, roomId };
+      if (disruption.type === "CAMPUS_CLOSURE" &&
+          candidate.day === disruption.day &&
+          (!disruption.slotId || candidate.slotId === disruption.slotId)) continue;
       if (candidate.day === entry.day && candidate.slotId === entry.slotId &&
           candidate.facultyId === entry.facultyId && candidate.roomId === entry.roomId) continue;
       if (disruption.type === "FACULTY_UNAVAILABLE" && facultyId === disruption.entityId) continue;
