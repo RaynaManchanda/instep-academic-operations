@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { demoCatalog } from "./data/demo-catalog.js";
 import { generateSchedule, simulateDisruption } from "./domain/scheduler.js";
-import { DAYS, validateAssignment } from "./domain/constraints.js";
+import { DAYS } from "./domain/constraints.js";
 import { validateTimetableEntries } from "./domain/timetable-validation.js";
 import { checkDatabaseConnection } from "./data/database.js";
 import {
