@@ -1,6 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { pool, isDatabaseConfigured, closeDatabase } from "./database.js";
 
 if (!isDatabaseConfigured()) {
@@ -9,8 +9,13 @@ if (!isDatabaseConfigured()) {
 } else {
   try {
     const currentDir = path.dirname(fileURLToPath(import.meta.url));
-    const migration = await readFile(path.join(currentDir, "migrations/001_timetable_versions.sql"), "utf8");
-    await pool.query(migration);
+    const migrationDir = path.join(currentDir, "migrations");
+    const files = (await readdir(migrationDir)).filter(file => file.endsWith(".sql")).sort();
+    for (const file of files) {
+      const sql = await readFile(path.join(migrationDir, file), "utf8");
+      await pool.query(sql);
+      console.log(`Applied ${file}`);
+    }
     console.log("INSTEP database schema is up to date.");
   } catch (error) {
     console.error("Database migration failed:", error.message);
