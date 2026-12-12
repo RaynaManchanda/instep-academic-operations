@@ -892,3 +892,36 @@ body {
 }
 
 }
+
+.change-list {
+  list-style:none;
+  display:grid;
+  gap:7px;
+  margin:10px 0 0;
+  padding:0;
+}
+.change-list li {
+  display:grid;
+  gap:3px;
+  padding:8px 9px;
+  border-radius:6px;
+  background:#f7f8fb;
+}
+.change-list li strong {
+  font-size:9px;
+  color:#4a5870;
+}
+.change-list li span,.score-note {
+  font-size:9px;
+  color:#8993a1;
+  line-height:1.5;
+}
+.score-note {
+  margin:8px 0 0;
+}
+.change-list .more-changes {
+  font-size:9px;
+  color:#7d8795;
+  background:transparent;
+  padding-left:0;
+}
