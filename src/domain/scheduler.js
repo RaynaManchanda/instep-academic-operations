@@ -133,7 +133,7 @@ function candidateAssignments(entry, disruption, base, catalog) {
   const candidates = [];
   const days = DAYS;
   const facultyOptions = disruption.type === "FACULTY_UNAVAILABLE"
-    ? catalog.faculty.filter(item => item.id !== disruption.entityId).map(item => item.id)
+    ? catalog.faculty.filter(item => item.id !== disruption.entityId && (!item.qualifiedSubjectIds || item.qualifiedSubjectIds.includes(entry.subjectId))).map(item => item.id)
     : [entry.facultyId];
   const roomOptions = disruption.type === "ROOM_UNAVAILABLE"
     ? catalog.rooms.filter(item => item.id !== disruption.entityId).map(item => item.id)
