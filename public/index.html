@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f9">
+  <meta name="description" content="INSTEP academic scheduling and operations dashboard.">
+  <title>INSTEP · Academic operations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="INSTEP home">
+        <span class="brand-mark">in</span>
+        <span class="brand-copy"><strong>instep</strong><small>ACADEMIC OPERATIONS</small></span>
+      </a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <a class="nav-link active" href="#overview"><span class="nav-icon">▦</span> Overview</a>
+        <a class="nav-link" href="#timetable"><span class="nav-icon">▤</span> Timetable</a>
+        <a class="nav-link" href="#planner"><span class="nav-icon">↗</span> Scenario planner</a>
+        <a class="nav-link" href="#resources"><span class="nav-icon">◇</span> Resources</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="side-note">
+          <span class="live-dot"></span>
+          <div><strong>Scheduling engine</strong><small>Baseline · v0.2</small></div>
+        </div>
+        <div class="profile">
+          <div class="avatar">IN</div>
+          <div><strong>Demo workspace</strong><small>Sample institution</small></div>
+          <span class="profile-menu">···</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="breadcrumbs">Workspace <span>/</span> <strong>Overview</strong></div>
+        <div class="topbar-right">
+          <span class="demo-pill"><span></span> DEMO DATA</span>
+          <button class="icon-button" id="refreshButton" aria-label="Regenerate timetable" title="Regenerate timetable">↻</button>
+          <div class="top-avatar">IN</div>
+        </div>
+      </header>
+
+      <section class="page-heading" id="overview">
+        <div>
+          <div class="eyebrow">MONDAY — FRIDAY <span>·</span> ACADEMIC CYCLE</div>
+          <h1>Good afternoon.</h1>
+          <p>Here’s what’s happening across your academic schedule.</p>
+        </div>
+        <button class="primary-button" id="generateButton"><span>＋</span> Generate timetable</button>
+      </section>
+
+      <section class="stat-grid" aria-label="Schedule summary">
+        <article class="stat-card">
+          <div class="stat-top"><span>Scheduled sessions</span><span class="stat-icon blue">▤</span></div>
+          <div class="stat-value" id="scheduledCount">—</div>
+          <div class="stat-foot"><span class="status-dot"></span> Across the academic week</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-top"><span>Sections</span><span class="stat-icon violet">⌂</span></div>
+          <div class="stat-value" id="sectionCount">—</div>
+          <div class="stat-foot">Student groups in this workspace</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-top"><span>Faculty</span><span class="stat-icon green">♙</span></div>
+          <div class="stat-value" id="facultyCount">—</div>
+          <div class="stat-foot">Available teaching resources</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-top"><span>Rooms & labs</span><span class="stat-icon amber">⌗</span></div>
+          <div class="stat-value" id="roomCount">—</div>
+          <div class="stat-foot">Capacity-aware allocation</div>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <div class="primary-column">
+          <section class="panel timetable-panel" id="timetable">
+            <div class="panel-heading">
+              <div><div class="section-kicker">WEEKLY VIEW</div><h2>Class timetable</h2><p id="scheduleMeta">Your generated schedule, at a glance.</p></div>
+              <div class="panel-actions">
+                <label class="sr-only" for="sectionFilter">Filter by section</label>
+                <select id="sectionFilter" class="select-control"><option value="all">All sections</option></select>
+                <button class="subtle-button" id="downloadButton" title="Download timetable as CSV">↓ <span>Export</span></button>
+              </div>
+            </div>
+            <div class="legend" id="timetableLegend"></div>
+            <div class="table-wrap">
+              <table class="timetable" id="timetableTable">
+                <thead><tr><th>TIME</th><th>MON</th><th>TUE</th><th>WED</th><th>THU</th><th>FRI</th></tr></thead>
+                <tbody id="timetableBody"><tr><td colspan="6" class="loading-cell">Building your timetable…</td></tr></tbody>
+              </table>
+            </div>
+            <div class="table-footer"><span id="tableFootnote">Times are shown in the institution’s local schedule.</span><span class="engine-tag"><span></span> HARD CONSTRAINTS ACTIVE</span></div>
+          </section>
+
+          <section class="panel scenario-results hidden" id="scenarioResults" aria-live="polite">
+            <div class="panel-heading"><div><div class="section-kicker">SCENARIO ANALYSIS</div><h2 id="scenarioTitle">Rescheduling options</h2><p id="scenarioDescription"></p></div><button class="text-button" id="closeResults">Close ×</button></div>
+            <div id="scenarioContent"></div>
+          </section>
+        </div>
+
+        <aside class="right-column">
+          <section class="panel planner-panel" id="planner">
+            <div class="panel-heading compact"><div><div class="section-kicker">WHAT IF?</div><h2>Scenario planner</h2><p>Test a disruption before it happens.</p></div><span class="sparkle">✳</span></div>
+            <form id="scenarioForm" class="scenario-form">
+              <label for="disruptionType">Disruption type</label>
+              <select id="disruptionType" class="field-control">
+                <option value="FACULTY_UNAVAILABLE">Faculty unavailable</option>
+                <option value="ROOM_UNAVAILABLE">Room unavailable</option>
+                <option value="SECTION_CANCELLATION">Section cancellation</option>
+                <option value="CAMPUS_CLOSURE">Campus closure</option>
+              </select>
+              <div id="resourceField">
+                <label for="resourceSelect">Affected resource</label>
+                <select id="resourceSelect" class="field-control"></select>
+              </div>
+              <label for="daySelect">Day</label>
+              <select id="daySelect" class="field-control">
+                <option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option>
+              </select>
+              <label for="slotSelect">Time (optional)</label>
+              <select id="slotSelect" class="field-control"><option value="">Entire day</option></select>
+              <button class="primary-button full-width" type="submit" id="simulateButton">Simulate disruption <span>→</span></button>
+              <p class="form-footnote">Your current timetable stays unchanged. INSTEP evaluates alternatives separately.</p>
+              <div class="form-error hidden" id="formError" role="alert"></div>
+            </form>
+          </section>
+
+          <section class="panel resources-panel" id="resources">
+            <div class="panel-heading compact"><div><div class="section-kicker">CAPACITY SNAPSHOT</div><h2>Resources</h2></div><span class="resource-count" id="resourceTotal">—</span></div>
+            <div class="resource-list" id="resourceList"></div>
+            <div class="resource-foot">Sample data · not connected to a live campus system</div>
+          </section>
+
+          <section class="tip-card">
+            <div class="tip-icon">✦</div>
+            <div><strong>Built around real constraints</strong><p>Room capacity, faculty availability and protected breaks are treated as hard rules—not preferences.</p></div>
+          </section>
+        </aside>
+      </section>
+      <footer class="page-footer"><span>INSTEP <span class="footer-separator">/</span> Academic operations</span><span>Independent project · Early development</span></footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
