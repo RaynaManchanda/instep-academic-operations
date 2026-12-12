@@ -1,30 +1,34 @@
 # INSTEP roadmap
 
-## Milestone 1 — Domain foundation
+## Milestone 1 — Working scheduling prototype
 - [x] Establish project identity and provenance.
-- [x] Create synthetic academic catalog.
+- [x] Create synthetic academic catalogue.
 - [x] Add hard-constraint validation and deterministic baseline scheduler.
 - [x] Add disruption scenario proposals and transparent scoring baseline.
-- [x] Add API and initial automated tests.
+- [x] Add responsive dashboard, timetable view and appearance themes.
 
-## Milestone 2 — Correctness and optimization
-- [ ] Add comprehensive tests for every hard constraint and disruption type.
-- [ ] Model faculty availability, max workload, subject eligibility and section blocks.
-- [ ] Improve search to avoid greedy dead ends; compare with constraint-programming approaches.
-- [ ] Add schedule quality metrics with clearly defined units and normalization.
-- [ ] Add input validation and API error handling.
+## Milestone 2 — Persistent timetable workflow
+- [x] Add PostgreSQL connection and schema migration.
+- [x] Save named timetables and append numbered versions.
+- [x] Read timetable history and restore an earlier version as a new version.
+- [x] Record schedule creation and version changes in an audit table.
+- [x] Validate schedules before persistence.
+- [ ] Add PostgreSQL integration tests and verify against a live database.
 
-## Milestone 3 — Academic operations
-- [ ] Persist institutions, terms, catalogues and timetable versions in PostgreSQL.
-- [ ] Add approval workflow, audit events and safe rollback.
+## Milestone 3 — Academic data management and access
+- [ ] Move sections, faculty, rooms, subjects and requirements into PostgreSQL.
+- [ ] Add admin and faculty authentication with secure password hashing.
+- [ ] Add role-based access and institution-level data isolation.
+- [ ] Add management screens for academic resources.
+
+## Milestone 4 — Scheduling quality and governance
+- [ ] Model faculty availability, workload limits and section blocks.
+- [ ] Improve search and benchmark scheduling quality.
+- [ ] Add approval workflow, audit views and controlled publishing.
 - [ ] Add scenario comparison and what-if history.
 
-## Milestone 4 — Product experience
-- [ ] React + TypeScript dashboard.
-- [ ] Timetable grid, disruption console and alternative comparison.
-- [ ] Resource utilization and workload analytics.
-
-## Milestone 5 — Production readiness
-- [ ] Authentication, roles and tenant isolation.
-- [ ] Observability, rate limits, security review and deployment.
-- [ ] Demo video, screenshots, API documentation and portfolio case study.
+## Milestone 5 — Product finish and release
+- [ ] Complete responsive user experience and accessibility review.
+- [ ] Add observability, rate limits and security review.
+- [ ] Deploy a demo environment with seeded synthetic data.
+- [ ] Prepare screenshots, demo video and portfolio case study.
