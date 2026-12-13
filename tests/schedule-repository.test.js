@@ -39,6 +39,15 @@ if (!enabled) {
     assert.equal(created.latestVersion, 1);
     assert.ok(created.id);
 
+    const assignedFacultyId = entries[0].facultyId;
+    const facultySchedules = await listSchedules({ facultyId: assignedFacultyId });
+    assert.equal(facultySchedules.length, 1);
+    const facultyView = await getSchedule(created.id, { facultyId: assignedFacultyId });
+    assert.ok(facultyView.versions[0].entries.length > 0);
+    assert.ok(facultyView.versions.every(version => version.entries.every(entry => entry.facultyId === assignedFacultyId)));
+    assert.deepEqual(facultyView.audit, []);
+    assert.equal((await listSchedules({ facultyId: "NO-SUCH-FACULTY" })).length, 0);
+
     const updated = await addScheduleVersion(created.id, {
       entries,
       metrics: { scheduled: entries.length },
