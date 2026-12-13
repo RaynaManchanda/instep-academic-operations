@@ -97,8 +97,13 @@ test("faculty absence alternatives preserve every session and all hard constrain
 });
 
 test("room unavailability alternatives retain all sessions in valid rooms", () => {
-  const schedule = generateSchedule(demoCatalog);
+  const catalog = structuredClone(demoCatalog);
+  // Give the second classroom enough capacity to be a genuine replacement
+  // for sessions from the larger demo section.
+  catalog.rooms.find(room => room.id === "R-102").capacity = 60;
+  const schedule = generateSchedule(catalog);
   const affectedSession = schedule.entries.find(entry => entry.roomId === "R-101");
+  assert.ok(affectedSession, "demo timetable should use R-101");
   const result = simulateDisruption({
     entries: schedule.entries,
     disruption: {
@@ -107,15 +112,21 @@ test("room unavailability alternatives retain all sessions in valid rooms", () =
       day: affectedSession.day,
       slotId: affectedSession.slotId
     },
-    catalog: demoCatalog
+    catalog
   });
 
   assert.equal(result.status, "ALTERNATIVES_FOUND");
+  assert.ok(result.alternatives.length > 0);
   for (const alternative of result.alternatives) {
     assert.equal(alternative.entries.length, schedule.entries.length);
+    assert.ok(!alternative.entries.some(entry =>
+      entry.roomId === "R-101" &&
+      entry.day === affectedSession.day &&
+      entry.slotId === affectedSession.slotId
+    ));
     for (const entry of alternative.entries) {
       assert.equal(
-        validateAssignment(entry, alternative.entries.filter(item => item.id !== entry.id), demoCatalog).valid,
+        validateAssignment(entry, alternative.entries.filter(item => item.id !== entry.id), catalog).valid,
         true
       );
     }
