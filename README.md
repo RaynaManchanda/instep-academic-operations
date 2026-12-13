@@ -96,7 +96,7 @@ Resource types are `sections`, `faculty`, `rooms`, `subjects` and `requirements`
 - Foreign keys protect academic records that are still referenced by teaching requirements.
 - Schedule versions are append-only; restoring an earlier version creates a new version rather than overwriting history.
 - Schedule writes and audit events are committed together.
-- The current scheduler is a deterministic heuristic baseline, not an optimal or production-grade solver.
+- The scheduler evaluates feasible placements using student-gap and daily-load balance penalties. It is deterministic and explainable, but remains a heuristic rather than a globally optimal solver.
 - Starter data is synthetic. Institutional exports and database dumps do not belong in this public repository.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
