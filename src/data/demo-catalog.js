@@ -12,9 +12,9 @@ export const demoCatalog = {
     { id: "CSE-B", name: "CSE B", size: 36 }
   ],
   faculty: [
-    { id: "F-01", name: "Dr. Asha Rao", qualifiedSubjectIds: ["CS-201"] },
-    { id: "F-02", name: "Prof. Kabir Sen", qualifiedSubjectIds: ["CS-202"] },
-    { id: "F-03", name: "Dr. Meera Iyer", qualifiedSubjectIds: ["CS-203", "CS-201"] }
+    { id: "F-01", name: "Dr. Asha Rao", maxSessionsPerWeek: 18, qualifiedSubjectIds: ["CS-201"] },
+    { id: "F-02", name: "Prof. Kabir Sen", maxSessionsPerWeek: 16, qualifiedSubjectIds: ["CS-202"] },
+    { id: "F-03", name: "Dr. Meera Iyer", maxSessionsPerWeek: 18, qualifiedSubjectIds: ["CS-203", "CS-201"] }
   ],
   rooms: [
     { id: "R-101", name: "Lecture Hall 101", type: "CLASSROOM", capacity: 60 },
@@ -26,6 +26,8 @@ export const demoCatalog = {
     { id: "CS-202", name: "Database Systems Lab", roomType: "LAB" },
     { id: "CS-203", name: "Computer Networks", roomType: "CLASSROOM" }
   ],
+  facultyUnavailableSlots: [],
+  sectionBlockedSlots: [],
   requirements: [
     { id: "REQ-1", sectionId: "CSE-A", subjectId: "CS-201", facultyId: "F-01", sessionsPerWeek: 3 },
     { id: "REQ-2", sectionId: "CSE-A", subjectId: "CS-202", facultyId: "F-02", roomType: "LAB", sessionsPerWeek: 2 },
