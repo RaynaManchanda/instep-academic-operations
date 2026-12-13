@@ -56,7 +56,7 @@ export async function getAcademicCatalog() {
   if (!pool) return demoCatalog;
   const [sections, facultyRows, rooms, subjects, requirements, qualifications, unavailable, blocked] = await Promise.all([
     pool.query("SELECT id, name, size FROM academic_sections ORDER BY name"),
-    pool.query("SELECT id, name FROM academic_faculty ORDER BY name"),
+    pool.query('SELECT id, name, max_sessions_per_week AS "maxSessionsPerWeek" FROM academic_faculty ORDER BY name'),
     pool.query("SELECT id, name, type, capacity FROM academic_rooms ORDER BY name"),
     pool.query('SELECT id, name, room_type AS "roomType" FROM academic_subjects ORDER BY name'),
     pool.query('SELECT id, name, section_id AS "sectionId", subject_id AS "subjectId", faculty_id AS "facultyId", sessions_per_week AS "sessionsPerWeek", room_type AS "roomType" FROM teaching_requirements ORDER BY id'),
