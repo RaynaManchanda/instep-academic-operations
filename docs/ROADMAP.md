@@ -21,7 +21,7 @@
 - [x] Add resource management screens and CRUD API endpoints.
 - [x] Generate schedules from the database catalogue when configured.
 - [x] Validate teaching requirements against faculty qualifications and room constraints.
-- [ ] Add CSV import and bulk validation for institutional data.
+- [x] Add CSV templates, preview validation and transactional bulk import for institutional data.
 
 ## Milestone 4 — Access control and scheduling quality
 - [x] Add admin and faculty authentication with bcrypt password hashing and PostgreSQL-backed sessions.
