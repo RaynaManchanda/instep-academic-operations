@@ -52,6 +52,6 @@ The scheduler validates faculty qualification, weekly session limits, faculty un
 
 Users sign in with email and password. Passwords are stored as bcrypt hashes, and authenticated sessions are stored in PostgreSQL. Mutating authenticated requests require a CSRF token. Administrator routes manage academic resources, timetable generation and versions, user accounts, faculty availability and section blocks. Faculty timetable results are scoped to sessions assigned to their linked faculty record.
 
-## Current limitations
+## Deployment scope and limitations
 
-Institution-level tenant isolation is not implemented. Faculty-specific schedule entries are filtered, but the institution-wide catalogue is shared across authenticated accounts. The scheduler remains a deterministic heuristic baseline and does not guarantee a globally optimal timetable.
+This release targets one institution per deployment. It does not provide tenant isolation for multiple institutions sharing one database; separate institutions should use separate deployments and databases. Faculty-specific schedule entries are filtered, while the academic catalogue belongs to the single deployment. The scheduler remains a deterministic heuristic baseline and does not guarantee a globally optimal timetable. Advanced approval chains and enterprise audit analytics are intentionally outside the initial release.
