@@ -14,6 +14,8 @@ INSTEP is an independently developed academic operations platform for constraint
 - Ranked rescheduling alternatives that can be previewed without changing the current timetable.
 - PostgreSQL-backed academic records for sections, faculty, rooms, subjects, qualifications and weekly teaching requirements.
 - Resource management screens to add, edit and remove academic records, with relationship checks.
+- Weekly faculty unavailability and section blocked periods, managed through an admin availability grid and enforced as hard scheduling constraints.
+- Faculty weekly workload limits with configurable maximum sessions.
 - PostgreSQL-backed timetable storage, numbered versions, restore-as-new-version and schedule audit events.
 - Synthetic starter records and automated unit and PostgreSQL integration tests.
 
@@ -71,6 +73,8 @@ Authentication uses PostgreSQL-backed sessions, HTTP-only SameSite cookies, CSRF
 | POST | `/api/catalog/:type` | Create an academic record |
 | PUT | `/api/catalog/:type/:id` | Update an academic record |
 | DELETE | `/api/catalog/:type/:id` | Delete an academic record when no protected relationship uses it |
+| PUT | `/api/availability/faculty/:id` | Replace a faculty member's unavailable periods (admin) |
+| PUT | `/api/availability/sections/:id` | Replace a section's blocked periods (admin) |
 | POST | `/api/schedule/generate` | Generate a weekly timetable from current records |
 | POST | `/api/scenarios/simulate` | Evaluate a disruption |
 | GET | `/api/schedules` | List saved timetables |
