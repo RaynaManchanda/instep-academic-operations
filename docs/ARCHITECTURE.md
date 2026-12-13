@@ -22,7 +22,8 @@ Express API
   |-- faculty availability and section block endpoints
   |
   +---- Domain services
-  |       |-- deterministic scheduler
+  |       |-- deterministic, quality-scored scheduler
+  |       |-- gap-aware placement and balanced daily loads
   |       |-- hard constraints
   |       |-- faculty weekly workload limits
   |       |-- faculty unavailable periods
