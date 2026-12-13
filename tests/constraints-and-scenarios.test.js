@@ -76,3 +76,19 @@ test("a teaching requirement can override the subject's default room type", () =
   assert.ok(sessions.every(entry => entry.roomType === "LAB"));
   assert.ok(sessions.every(entry => catalog.rooms.find(room => room.id === entry.roomId).type === "LAB"));
 });
+
+test("faculty availability, workload limits and section blocks are hard constraints", () => {
+  const base = { day: "Monday", slotId: "P1", sectionId: "CSE-A", subjectId: "CS-201", facultyId: "F-01", roomId: "R-101" };
+  const unavailableCatalog = structuredClone(demoCatalog);
+  unavailableCatalog.facultyUnavailableSlots.push({ facultyId: "F-01", day: "Monday", slotId: "P1" });
+  assert.equal(validateAssignment(base, [], unavailableCatalog).violations[0].code, "FACULTY_UNAVAILABLE");
+
+  const blockedCatalog = structuredClone(demoCatalog);
+  blockedCatalog.sectionBlockedSlots.push({ sectionId: "CSE-A", day: "Monday", slotId: "P1" });
+  assert.equal(validateAssignment(base, [], blockedCatalog).violations[0].code, "SECTION_BLOCKED");
+
+  const limitedCatalog = structuredClone(demoCatalog);
+  limitedCatalog.faculty[0].maxSessionsPerWeek = 1;
+  const existing = { ...base, id: "existing", day: "Tuesday", slotId: "P2" };
+  assert.equal(validateAssignment(base, [existing], limitedCatalog).violations[0].code, "FACULTY_WORKLOAD_LIMIT");
+});
