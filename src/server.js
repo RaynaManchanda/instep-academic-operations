@@ -12,7 +12,9 @@ import {
   getAcademicCatalog,
   listAcademicResources,
   saveAcademicResource,
-  deleteAcademicResource
+  deleteAcademicResource,
+  replaceFacultyUnavailableSlots,
+  replaceSectionBlockedSlots
 } from "./data/academic-resource-repository.js";
 import {
   listSchedules,
@@ -180,6 +182,34 @@ app.delete("/api/catalog/:type/:id", requireRole("ADMIN"), requireCsrf, async (r
     const deleted = await deleteAcademicResource(type, id);
     if (!deleted) return res.status(404).json({ error: "Academic resource not found." });
     return res.status(204).end();
+  } catch (error) { next(error); }
+});
+
+app.put("/api/availability/faculty/:id", requireRole("ADMIN"), requireCsrf, async (req, res, next) => {
+  const slots = req.body?.slots;
+  try {
+    const catalog = await getAcademicCatalog();
+    if (!catalog.faculty.some(item => item.id === req.params.id)) return res.status(404).json({ error: "Faculty record not found." });
+    if (!Array.isArray(slots) || slots.length > 25 || slots.some(item => !DAYS.includes(item?.day) || !catalog.slots.some(slot => slot.id === item?.slotId && !slot.isBreak))) {
+      return res.status(400).json({ error: "Provide valid instructional day and teaching slot pairs." });
+    }
+    if (new Set(slots.map(item => item.day + ":" + item.slotId)).size !== slots.length) return res.status(400).json({ error: "Availability slots must not contain duplicates." });
+    await replaceFacultyUnavailableSlots(req.params.id, slots);
+    return res.json({ facultyId: req.params.id, unavailableSlots: slots.length });
+  } catch (error) { next(error); }
+});
+
+app.put("/api/availability/sections/:id", requireRole("ADMIN"), requireCsrf, async (req, res, next) => {
+  const slots = req.body?.slots;
+  try {
+    const catalog = await getAcademicCatalog();
+    if (!catalog.sections.some(item => item.id === req.params.id)) return res.status(404).json({ error: "Section record not found." });
+    if (!Array.isArray(slots) || slots.length > 25 || slots.some(item => !DAYS.includes(item?.day) || !catalog.slots.some(slot => slot.id === item?.slotId && !slot.isBreak) || (item.reason != null && (typeof item.reason !== "string" || item.reason.length > 120)))) {
+      return res.status(400).json({ error: "Provide valid instructional day, teaching slot and optional reason values." });
+    }
+    if (new Set(slots.map(item => item.day + ":" + item.slotId)).size !== slots.length) return res.status(400).json({ error: "Blocked slots must not contain duplicates." });
+    await replaceSectionBlockedSlots(req.params.id, slots);
+    return res.json({ sectionId: req.params.id, blockedSlots: slots.length });
   } catch (error) { next(error); }
 });
 
