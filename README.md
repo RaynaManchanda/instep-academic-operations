@@ -62,7 +62,7 @@ Remove-Item Env:ADMIN_PASSWORD
 
 The administrator password must be 12–72 characters and contain lowercase, uppercase, a number and a symbol. The script stores only a bcrypt password hash. Keep the password private and do not commit `.env`.
 
-Authentication uses PostgreSQL-backed sessions, HTTP-only SameSite cookies, CSRF tokens on state-changing authenticated requests, login rate limiting and security headers. The initial roles are ADMIN and FACULTY. Admins manage academic records and timetable versions; faculty accounts are read-only in this first access-control increment. Institution-level tenant isolation and faculty-specific timetable scoping remain planned work.
+Authentication uses PostgreSQL-backed sessions, HTTP-only SameSite cookies, CSRF tokens on state-changing authenticated requests, login rate limiting and security headers. The initial roles are ADMIN and FACULTY. Admins manage academic records and timetable versions; faculty accounts have read-only access to sessions assigned to their linked faculty record. Institution-level tenant isolation remains planned work.
 
 ## API
 
