@@ -1549,3 +1549,24 @@ body[data-theme] .tip-card p {
 .availability-cell input { width:14px; height:14px; accent-color:var(--accent); cursor:pointer; }
 .availability-editor > .primary-button { width:100%; }
 @media(max-width:900px) { .availability-columns { grid-template-columns:1fr; } }
+
+/* CSV import workflow */
+.csv-import { margin-top:14px; padding:13px; border:1px solid #e9edf2; border-radius:9px; background:#fbfcfe; }
+.csv-import-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+.csv-import-heading strong { display:block; color:#465368; font-size:10px; }
+.csv-import-heading small { display:block; margin-top:4px; color:#929cab; font-size:8px; }
+.csv-import-controls { display:grid; grid-template-columns:1fr 1fr; gap:7px 10px; align-items:end; }
+.csv-import-controls label { color:#758091; font-size:8px; font-weight:600; }
+.csv-import-controls .field-control { width:100%; min-width:0; min-height:34px; font-size:9px; }
+.csv-import-controls input[type="file"] { padding:7px; }
+.csv-import-controls .primary-button { grid-column:1 / -1; justify-self:start; padding:8px 12px; font-size:9px; }
+.csv-import-result { margin-top:9px; color:#788392; font-size:9px; line-height:1.55; overflow-wrap:anywhere; }
+.csv-import-result ul { margin:6px 0 0; padding-left:17px; color:#a34a42; }
+.csv-preview-wrap { overflow:auto; margin-top:10px; border:1px solid #e9edf2; border-radius:7px; background:#fff; }
+.csv-preview { width:100%; border-collapse:collapse; font-size:8px; white-space:nowrap; }
+.csv-preview th,.csv-preview td { padding:7px 8px; border-bottom:1px solid #eef0f3; text-align:left; }
+.csv-preview th { color:#657184; background:#f7f8fa; font-weight:700; }
+.csv-preview td { color:#697586; max-width:150px; overflow:hidden; text-overflow:ellipsis; }
+.csv-preview-wrap > p { padding:0 8px; color:#929cab; font-size:8px; }
+#commitCsvImport { width:100%; margin-top:9px; padding:9px 12px; font-size:9px; }
+@media(max-width:600px) { .csv-import-controls { grid-template-columns:1fr; } .csv-import-controls .primary-button { grid-column:1; } }
