@@ -157,3 +157,45 @@ export async function deleteAcademicResource(type, id) {
   const result = await pool.query(`DELETE FROM ${config.table} WHERE id = $1 RETURNING id`, [id]);
   return result.rowCount > 0;
 }
+
+export async function replaceFacultyUnavailableSlots(facultyId, slots) {
+  requireDatabase();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("DELETE FROM faculty_unavailable_slots WHERE faculty_id = $1", [facultyId]);
+    for (const item of slots) {
+      await client.query(
+        "INSERT INTO faculty_unavailable_slots (faculty_id, day, slot_id) VALUES ($1, $2, $3)",
+        [facultyId, item.day, item.slotId]
+      );
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function replaceSectionBlockedSlots(sectionId, slots) {
+  requireDatabase();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("DELETE FROM section_blocked_slots WHERE section_id = $1", [sectionId]);
+    for (const item of slots) {
+      await client.query(
+        "INSERT INTO section_blocked_slots (section_id, day, slot_id, reason) VALUES ($1, $2, $3, $4)",
+        [sectionId, item.day, item.slotId, item.reason || null]
+      );
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
