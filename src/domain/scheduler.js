@@ -1,5 +1,5 @@
 import { DAYS, validateAssignment } from "./constraints.js";
-import { scoreScenario } from "./scoring.js";
+import { scoreScenario, countSectionGaps } from "./scoring.js";
 
 export function generateSchedule(catalog) {
   const entries = [];
@@ -20,32 +20,79 @@ export function generateSchedule(catalog) {
     const section = catalog.sections.find(item => item.id === session.sectionId);
     const subject = catalog.subjects.find(item => item.id === session.subjectId);
     const faculty = catalog.faculty.find(item => item.id === session.facultyId);
+    const requiredRoomType = session.roomType || subject.roomType;
     const candidateRooms = catalog.rooms.filter(room =>
-      room.capacity >= section.size && (!(session.roomType || subject.roomType) || room.type === (session.roomType || subject.roomType)));
-    let placed = false;
+      room.capacity >= section.size && (!requiredRoomType || room.type === requiredRoomType));
+    let bestCandidate = null;
+    let bestCost = Infinity;
 
     for (const day of DAYS) {
-      if (placed) break;
       for (const slot of slots) {
-        if (placed) break;
         for (const room of candidateRooms) {
           const candidate = {
             id: session.id, requirementId: session.id, day, slotId: slot.id,
-            sectionId: section.id, subjectId: subject.id, facultyId: faculty.id, roomId: room.id, roomType: session.roomType || subject.roomType
+            sectionId: section.id, subjectId: subject.id, facultyId: faculty.id,
+            roomId: room.id, roomType: requiredRoomType
           };
-          if (validateAssignment(candidate, entries, catalog).valid) {
-            entries.push(candidate);
-            placed = true;
-            break;
+          if (!validateAssignment(candidate, entries, catalog).valid) continue;
+          const cost = placementCost([...entries, candidate], catalog);
+          if (cost < bestCost) {
+            bestCost = cost;
+            bestCandidate = candidate;
           }
         }
       }
     }
-    if (!placed) unscheduled.push({ sessionId: session.id, sectionId: session.sectionId, subjectId: session.subjectId, reason: "No feasible day, slot and room combination was found." });
+
+    if (bestCandidate) entries.push(bestCandidate);
+    else unscheduled.push({
+      sessionId: session.id,
+      sectionId: session.sectionId,
+      subjectId: session.subjectId,
+      reason: "No feasible day, slot and room combination was found."
+    });
   }
 
   const score = scoreScenario(entries, entries, [], catalog);
-  return { status: unscheduled.length ? "PARTIAL" : "FEASIBLE", entries, unscheduled, metrics: { scheduled: entries.length, unscheduled: unscheduled.length, studentGaps: score.gapCount } };
+  const distribution = getSectionDayDistribution(entries);
+  return {
+    status: unscheduled.length ? "PARTIAL" : "FEASIBLE",
+    entries,
+    unscheduled,
+    metrics: {
+      scheduled: entries.length,
+      unscheduled: unscheduled.length,
+      studentGaps: score.gapCount,
+      sectionDayDistribution: distribution
+    }
+  };
+}
+
+
+function placementCost(entries, catalog) {
+  const gaps = countSectionGaps(entries, catalog.slots);
+  const sectionLoads = new Map();
+  const facultyLoads = new Map();
+
+  for (const entry of entries) {
+    const sectionKey = `${entry.sectionId}|${entry.day}`;
+    const facultyKey = `${entry.facultyId}|${entry.day}`;
+    sectionLoads.set(sectionKey, (sectionLoads.get(sectionKey) || 0) + 1);
+    facultyLoads.set(facultyKey, (facultyLoads.get(facultyKey) || 0) + 1);
+  }
+
+  const sectionConcentration = [...sectionLoads.values()].reduce((sum, load) => sum + load * load, 0);
+  const facultyConcentration = [...facultyLoads.values()].reduce((sum, load) => sum + load * load, 0);
+  return gaps * 20 + sectionConcentration * 2 + facultyConcentration;
+}
+
+function getSectionDayDistribution(entries) {
+  const distribution = {};
+  for (const entry of entries) {
+    distribution[entry.sectionId] ||= {};
+    distribution[entry.sectionId][entry.day] = (distribution[entry.sectionId][entry.day] || 0) + 1;
+  }
+  return distribution;
 }
 
 export function simulateDisruption({ entries, disruption, catalog }) {
