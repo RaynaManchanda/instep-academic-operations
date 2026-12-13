@@ -34,3 +34,29 @@ test("unknown resources are rejected", () => {
   assert.equal(result.valid, false);
   assert.equal(result.violations[0].code, "UNKNOWN_RESOURCE");
 });
+
+test("scheduler balances section sessions across instructional days", () => {
+  const result = generateSchedule(demoCatalog);
+  for (const section of demoCatalog.sections) {
+    const dailyLoads = Object.values(result.metrics.sectionDayDistribution[section.id] || {});
+    assert.ok(Math.max(...dailyLoads) <= 1);
+  }
+  assert.equal(result.metrics.studentGaps, 0);
+});
+
+test("scheduler keeps unavoidable repeated daily sessions adjacent", () => {
+  const catalog = structuredClone(demoCatalog);
+  catalog.requirements = [{
+    id: "REQ-HEAVY",
+    sectionId: "CSE-A",
+    subjectId: "CS-201",
+    facultyId: "F-01",
+    sessionsPerWeek: 6
+  }];
+  const result = generateSchedule(catalog);
+  assert.equal(result.entries.length, 6);
+  assert.equal(result.unscheduled.length, 0);
+  assert.equal(result.metrics.studentGaps, 0);
+  const dailyLoads = Object.values(result.metrics.sectionDayDistribution["CSE-A"]);
+  assert.deepEqual(dailyLoads.sort((a, b) => b - a), [2, 1, 1, 1, 1]);
+});
