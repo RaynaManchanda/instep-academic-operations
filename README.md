@@ -14,6 +14,7 @@ INSTEP is an independently developed academic operations platform for constraint
 - Ranked rescheduling alternatives that can be previewed without changing the current timetable.
 - PostgreSQL-backed academic records for sections, faculty, rooms, subjects, qualifications and weekly teaching requirements.
 - Resource management screens to add, edit and remove academic records, with relationship checks.
+- CSV templates, server-side preview and validation, duplicate/relationship checks, and all-or-nothing bulk imports for each academic resource type.
 - Weekly faculty unavailability and section blocked periods, managed through an admin availability grid and enforced as hard scheduling constraints.
 - Faculty weekly workload limits with configurable maximum sessions.
 - PostgreSQL-backed timetable storage, numbered versions, restore-as-new-version and schedule audit events.
@@ -70,6 +71,8 @@ Authentication uses PostgreSQL-backed sessions, HTTP-only SameSite cookies, CSRF
 | GET | `/api/health` | Service and database health |
 | GET | `/api/catalog` | Current academic catalogue |
 | GET | `/api/catalog/:type` | List one resource type |
+| POST | `/api/catalog/:type/import/preview` | Validate and preview an academic CSV (admin) |
+| POST | `/api/catalog/:type/import` | Import a validated academic CSV in one transaction (admin) |
 | POST | `/api/catalog/:type` | Create an academic record |
 | PUT | `/api/catalog/:type/:id` | Update an academic record |
 | DELETE | `/api/catalog/:type/:id` | Delete an academic record when no protected relationship uses it |
@@ -83,7 +86,7 @@ Authentication uses PostgreSQL-backed sessions, HTTP-only SameSite cookies, CSRF
 | POST | `/api/schedules/:id/versions` | Save a new version |
 | POST | `/api/schedules/:id/restore` | Restore a version as a new version |
 
-Resource types are `sections`, `faculty`, `rooms`, `subjects` and `requirements`.
+Resource types are `sections`, `faculty`, `rooms`, `subjects` and `requirements`. CSV templates are available in the resource manager. Import one resource type per file, with no more than 500 records or 100 KB per file. Import dependencies in this order: sections, rooms, subjects, faculty, then teaching requirements. Faculty `qualifiedSubjectIds` uses a pipe (`|`) between subject IDs. Imports are additive; existing IDs are reported as conflicts rather than overwritten. Preview checks run before the commit, and each file is inserted atomically.
 
 ## Design decisions
 
