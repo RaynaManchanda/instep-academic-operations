@@ -4,6 +4,7 @@ import rateLimit from "express-rate-limit";
 import { findUserByEmail, updateLastLogin, createUser, listUsers, setUserActive } from "./user-repository.js";
 import { verifyPassword, hashPassword, isStrongPassword } from "./passwords.js";
 import { requireAuth, requireRole, requireCsrf } from "./session.js";
+import { pool } from "../data/database.js";
 
 const router = Router();
 const loginLimiter = rateLimit({
@@ -23,6 +24,52 @@ function publicUser(user) {
     facultyId: user.facultyId || null
   };
 }
+
+
+router.get("/registration-available", async (_req, res, next) => {
+  try {
+    const result = await pool.query("SELECT EXISTS (SELECT 1 FROM app_users) AS has_users");
+    return res.json({ available: !result.rows[0].has_users });
+  } catch (error) { return next(error); }
+});
+
+router.post("/register", loginLimiter, async (req, res, next) => {
+  const client = await pool.connect();
+  try {
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    const displayName = typeof req.body?.displayName === "string" ? req.body.displayName.trim() : "";
+    const password = req.body?.password;
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || !displayName || displayName.length > 120) {
+      return res.status(400).json({ error: "Enter a valid email address and display name." });
+    }
+    if (!isStrongPassword(password)) {
+      return res.status(400).json({ error: "Password must be 12–72 characters and include lowercase, uppercase, a number and a symbol." });
+    }
+    const passwordHash = await hashPassword(password);
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(74190321)");
+    const count = await client.query("SELECT COUNT(*)::int AS count FROM app_users");
+    if (count.rows[0].count > 0) {
+      await client.query("ROLLBACK");
+      return res.status(403).json({ error: "First-time registration is closed. Ask an administrator to create your account." });
+    }
+    const created = await client.query(
+      "INSERT INTO app_users (email, display_name, password_hash, role) VALUES ($1, $2, $3, 'ADMIN') RETURNING id, email, display_name AS \"displayName\", role, faculty_id AS \"facultyId\"",
+      [email, displayName, passwordHash]
+    );
+    await client.query("COMMIT");
+    const user = created.rows[0];
+    await new Promise((resolve, reject) => req.session.regenerate(error => error ? reject(error) : resolve()));
+    req.session.user = publicUser(user);
+    req.session.csrfToken = randomBytes(32).toString("hex");
+    await new Promise((resolve, reject) => req.session.save(error => error ? reject(error) : resolve()));
+    return res.status(201).json({ user: publicUser(user), csrfToken: req.session.csrfToken });
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch {}
+    if (error.code === "23505") return res.status(409).json({ error: "An account with this email already exists." });
+    return next(error);
+  } finally { client.release(); }
+});
 
 router.post("/login", loginLimiter, async (req, res, next) => {
   try {
