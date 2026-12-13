@@ -8,7 +8,7 @@ INSTEP is an independently developed academic operations platform for constraint
 
 ## What works today
 
-- A deterministic timetable generator with section, faculty, room, time-slot and session-level room constraints.
+- A deterministic, quality-scored timetable generator that checks section, faculty, room, time-slot and session-level room constraints while reducing student gaps and balancing daily teaching loads.
 - A weekly timetable dashboard with section filters and CSV export.
 - A scenario planner for faculty absence, room unavailability, section cancellation and campus closure.
 - Ranked rescheduling alternatives that can be previewed without changing the current timetable.
