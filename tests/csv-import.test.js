@@ -9,9 +9,9 @@ test("CSV parser maps section records and converts numeric fields", () => {
 });
 
 test("CSV parser preserves commas and escaped quotes in quoted names", () => {
-  const result = parseCsv('id,name,size\\nCSE-C,"Computing, " "Advanced" " Group",42', "sections");
+  const result = parseCsv('id,name,size\\nCSE-C,"Computing, ""Advanced"" Group",42', "sections");
   assert.deepEqual(result.errors, []);
-  assert.equal(result.rows[0].name, 'Computing, "Advanced"  Group');
+  assert.equal(result.rows[0].name, 'Computing, "Advanced" Group');
 });
 
 test("faculty qualification lists use a pipe-delimited column", () => {
