@@ -186,7 +186,7 @@ app.delete("/api/catalog/:type/:id", requireRole("ADMIN"), requireCsrf, async (r
 app.get("/api/schedules", async (req, res, next) => {
   try {
     const facultyId = req.session.user.role === "FACULTY" ? req.session.user.facultyId : null;
-    res.json({ schedules: await listSchedules({ facultyId }));
+    res.json({ schedules: await listSchedules({ facultyId }) });
   } catch (error) { next(error); }
 });
 
