@@ -17,9 +17,11 @@ test("scheduler places all demo sessions without hard conflicts", () => {
 test("faculty absence simulation preserves the source timetable", () => {
   const schedule = generateSchedule(demoCatalog);
   const before = structuredClone(schedule.entries);
+  const affectedSession = schedule.entries.find(entry => entry.facultyId === "F-01");
+  assert.ok(affectedSession, "demo timetable should include a session taught by F-01");
   const result = simulateDisruption({
     entries: schedule.entries,
-    disruption: { type: "FACULTY_UNAVAILABLE", entityId: "F-01", day: "Monday" },
+    disruption: { type: "FACULTY_UNAVAILABLE", entityId: "F-01", day: affectedSession.day },
     catalog: demoCatalog
   });
   assert.notEqual(result.status, "NO_IMPACT");
