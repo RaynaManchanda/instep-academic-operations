@@ -62,7 +62,7 @@ Remove-Item Env:ADMIN_PASSWORD
 
 The administrator password must be 12–72 characters and contain lowercase, uppercase, a number and a symbol. The script stores only a bcrypt password hash. Keep the password private and do not commit `.env`.
 
-Authentication uses PostgreSQL-backed sessions, HTTP-only SameSite cookies, CSRF tokens on state-changing authenticated requests, login rate limiting and security headers. The initial roles are ADMIN and FACULTY. Admins manage academic records and timetable versions; faculty accounts have read-only access to sessions assigned to their linked faculty record. Institution-level tenant isolation remains planned work.
+Authentication uses PostgreSQL-backed sessions, HTTP-only SameSite cookies, CSRF tokens on state-changing authenticated requests, login rate limiting and security headers. The initial roles are ADMIN and FACULTY. Admins manage academic records and timetable versions; faculty accounts have read-only access to sessions assigned to their linked faculty record. This release is designed for one institution per deployment; separate institutions should use separate deployments and databases.
 
 ## API
 
@@ -97,6 +97,7 @@ Resource types are `sections`, `faculty`, `rooms`, `subjects` and `requirements`
 - Schedule versions are append-only; restoring an earlier version creates a new version rather than overwriting history.
 - Schedule writes and audit events are committed together.
 - The scheduler evaluates feasible placements using student-gap and daily-load balance penalties. It is deterministic and explainable, but remains a heuristic rather than a globally optimal solver.
+- This release targets a single institution per deployment; it is not a shared multi-tenant service.
 - Starter data is synthetic. Institutional exports and database dumps do not belong in this public repository.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
