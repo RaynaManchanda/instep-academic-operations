@@ -35,9 +35,22 @@ export async function listUsers() {
 }
 
 export async function setUserActive(userId, isActive) {
-  const result = await pool.query(
-    "UPDATE app_users SET is_active = $2, updated_at = NOW() WHERE id = $1 RETURNING id",
-    [userId, isActive]
-  );
-  return result.rowCount > 0;
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      "UPDATE app_users SET is_active = $2, updated_at = NOW() WHERE id = $1 RETURNING id",
+      [userId, isActive]
+    );
+    if (result.rowCount && !isActive) {
+      await client.query("DELETE FROM sessions WHERE sess #>> '{user,id}' = $1", [userId]);
+    }
+    await client.query("COMMIT");
+    return result.rowCount > 0;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
