@@ -62,3 +62,62 @@ test("scheduler keeps unavoidable repeated daily sessions adjacent", () => {
   const dailyLoads = Object.values(result.metrics.sectionDayDistribution["CSE-A"]);
   assert.deepEqual(dailyLoads.sort((a, b) => b - a), [2, 1, 1, 1, 1]);
 });
+
+
+test("faculty absence alternatives preserve every session and all hard constraints", () => {
+  const schedule = generateSchedule(demoCatalog);
+  const affectedSession = schedule.entries.find(entry => entry.facultyId === "F-01");
+  const result = simulateDisruption({
+    entries: schedule.entries,
+    disruption: {
+      type: "FACULTY_UNAVAILABLE",
+      entityId: "F-01",
+      day: affectedSession.day,
+      slotId: affectedSession.slotId
+    },
+    catalog: demoCatalog
+  });
+
+  assert.equal(result.status, "ALTERNATIVES_FOUND");
+  assert.ok(result.alternatives.length > 0);
+  for (const alternative of result.alternatives) {
+    assert.equal(alternative.entries.length, schedule.entries.length);
+    assert.ok(!alternative.entries.some(entry =>
+      entry.facultyId === "F-01" &&
+      entry.day === affectedSession.day &&
+      entry.slotId === affectedSession.slotId
+    ));
+    for (const entry of alternative.entries) {
+      assert.equal(
+        validateAssignment(entry, alternative.entries.filter(item => item.id !== entry.id), demoCatalog).valid,
+        true
+      );
+    }
+  }
+});
+
+test("room unavailability alternatives retain all sessions in valid rooms", () => {
+  const schedule = generateSchedule(demoCatalog);
+  const affectedSession = schedule.entries.find(entry => entry.roomId === "R-101");
+  const result = simulateDisruption({
+    entries: schedule.entries,
+    disruption: {
+      type: "ROOM_UNAVAILABLE",
+      entityId: "R-101",
+      day: affectedSession.day,
+      slotId: affectedSession.slotId
+    },
+    catalog: demoCatalog
+  });
+
+  assert.equal(result.status, "ALTERNATIVES_FOUND");
+  for (const alternative of result.alternatives) {
+    assert.equal(alternative.entries.length, schedule.entries.length);
+    for (const entry of alternative.entries) {
+      assert.equal(
+        validateAssignment(entry, alternative.entries.filter(item => item.id !== entry.id), demoCatalog).valid,
+        true
+      );
+    }
+  }
+});
