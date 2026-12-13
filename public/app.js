@@ -48,6 +48,7 @@ function renderSummary() {
   ).join("") + '<span class="legend-item"><span class="legend-swatch" style="background:#38a982"></span>Lab session</span>';
   renderResources();
   renderAcademicResources();
+  if (currentUser?.role === "ADMIN" && $("#availability")) renderAvailabilityEditors();
 }
 
 function renderTimetable() {
@@ -110,6 +111,74 @@ const resourceLabels = {
   subjects: "subject",
   requirements: "teaching requirement"
 };
+
+function renderAvailabilityGrid(container, kind, selectedItems) {
+  const slots = state.catalog.slots.filter(slot => !slot.isBreak);
+  const selected = new Set(selectedItems.map(item => item.day + ":" + item.slotId));
+  const reasonBySlot = new Map(selectedItems.map(item => [item.day + ":" + item.slotId, item.reason || ""]));
+  const header = days.map(day => `<th scope="col">${escapeHtml(day.slice(0, 3))}</th>`).join("");
+  const rows = slots.map(slot => `<tr><th scope="row">${escapeHtml(slot.label)}</th>${days.map(day => {
+    const key = day + ":" + slot.id;
+    return `<td><label class="availability-cell" title="${escapeHtml(day + " · " + slot.label)}"><input type="checkbox" data-availability-day="${escapeHtml(day)}" data-availability-slot="${escapeHtml(slot.id)}" ${selected.has(key) ? "checked" : ""}><span class="sr-only">${escapeHtml(day + " " + slot.label)}</span></label></td>`;
+  }).join("")}</tr>`).join("");
+  $(container).innerHTML = `<table class="availability-grid"><thead><tr><th scope="col">TIME</th>${header}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderAvailabilityEditors() {
+  const faculty = state.catalog.faculty;
+  const sections = state.catalog.sections;
+  const facultySelect = $("#availabilityFaculty");
+  const sectionSelect = $("#availabilitySection");
+  const previousFaculty = facultySelect.value;
+  const previousSection = sectionSelect.value;
+  facultySelect.innerHTML = faculty.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join("");
+  sectionSelect.innerHTML = sections.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join("");
+  if (faculty.some(item => item.id === previousFaculty)) facultySelect.value = previousFaculty;
+  if (sections.some(item => item.id === previousSection)) sectionSelect.value = previousSection;
+  const facultyId = facultySelect.value;
+  const sectionId = sectionSelect.value;
+  renderAvailabilityGrid("#facultyAvailabilityGrid", "faculty",
+    (state.catalog.facultyUnavailableSlots || []).filter(item => item.facultyId === facultyId));
+  const blocked = (state.catalog.sectionBlockedSlots || []).filter(item => item.sectionId === sectionId);
+  renderAvailabilityGrid("#sectionBlockedGrid", "section", blocked);
+  $("#sectionBlockReason").value = blocked.find(item => item.reason)?.reason || "";
+  $("#saveFacultyAvailability").disabled = !facultyId;
+  $("#saveSectionBlocks").disabled = !sectionId;
+}
+
+function selectedAvailabilitySlots(container, includeReason = false) {
+  const reason = includeReason ? $("#sectionBlockReason").value.trim() : "";
+  return [...$(container).querySelectorAll('input[type="checkbox"]:checked')].map(input => ({
+    day: input.dataset.availabilityDay,
+    slotId: input.dataset.availabilitySlot,
+    ...(includeReason && reason ? { reason } : {})
+  }));
+}
+
+async function saveAvailability(kind) {
+  const isFaculty = kind === "faculty";
+  const id = isFaculty ? $("#availabilityFaculty").value : $("#availabilitySection").value;
+  const grid = isFaculty ? "#facultyAvailabilityGrid" : "#sectionBlockedGrid";
+  const status = isFaculty ? "#facultyAvailabilityStatus" : "#sectionBlocksStatus";
+  const button = isFaculty ? $("#saveFacultyAvailability") : $("#saveSectionBlocks");
+  if (!id) return;
+  const slots = selectedAvailabilitySlots(grid, !isFaculty);
+  button.disabled = true;
+  $(status).textContent = "Saving scheduling constraints…";
+  try {
+    const endpoint = isFaculty ? `/api/availability/faculty/${encodeURIComponent(id)}`
+      : `/api/availability/sections/${encodeURIComponent(id)}`;
+    await request(endpoint, { method: "PUT", body: JSON.stringify({ slots }) });
+    await reloadAcademicCatalog();
+    renderAvailabilityEditors();
+    $(status).textContent = `Saved ${slots.length} protected period${slots.length === 1 ? "" : "s"}.`;
+    showToast(isFaculty ? "Faculty availability updated." : "Section blocked periods updated.");
+  } catch (error) {
+    $(status).textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
 
 function renderAcademicResources() {
   const type = state.resourceType;
@@ -622,6 +691,7 @@ async function initializeWorkspace() {
     const isAdmin = currentUser.role === "ADMIN";
     $(".admin-nav").classList.toggle("hidden", !isAdmin);
     $("#accounts").classList.toggle("hidden", !isAdmin);
+    $("#availability").classList.toggle("hidden", !isAdmin);
     if (!isAdmin) {
       $("#resourceForm").classList.add("hidden");
       $("#generateButton").classList.add("hidden");
@@ -634,6 +704,11 @@ async function initializeWorkspace() {
       $("#accountRole").addEventListener("change", populateAccountFaculty);
       $("#accountForm").addEventListener("submit", createAccount);
       await loadAccounts();
+      renderAvailabilityEditors();
+      $("#availabilityFaculty").addEventListener("change", renderAvailabilityEditors);
+      $("#availabilitySection").addEventListener("change", renderAvailabilityEditors);
+      $("#saveFacultyAvailability").addEventListener("click", () => saveAvailability("faculty"));
+      $("#saveSectionBlocks").addEventListener("click", () => saveAvailability("section"));
     }
     populateDisruptionFields();
     populateSlots();
