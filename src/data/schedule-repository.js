@@ -8,7 +8,7 @@ function requireDatabase() {
   }
 }
 
-export async function listSchedules() {
+export async function listSchedules({ facultyId = null } = {}) {
   requireDatabase();
   const result = await pool.query(`
     SELECT
@@ -28,8 +28,13 @@ export async function listSchedules() {
       ORDER BY version_number DESC
       LIMIT 1
     ) AS latest ON TRUE
+    WHERE ($1::text IS NULL OR EXISTS (
+      SELECT 1 FROM timetable_versions AS faculty_version,
+           LATERAL jsonb_array_elements(faculty_version.entries) AS entry
+      WHERE faculty_version.schedule_id = schedule.id AND entry->>'facultyId' = $1
+    ))
     ORDER BY schedule.updated_at DESC
-  `);
+  `, [facultyId]);
   return result.rows;
 }
 
@@ -95,7 +100,7 @@ export async function addScheduleVersion(scheduleId, { entries, metrics = {}, ch
   }
 }
 
-export async function getSchedule(scheduleId) {
+export async function getSchedule(scheduleId, { facultyId = null } = {}) {
   requireDatabase();
   const scheduleResult = await pool.query(
     "SELECT id, name, created_at AS \"createdAt\", updated_at AS \"updatedAt\" FROM timetable_schedules WHERE id = $1",
@@ -112,7 +117,8 @@ export async function getSchedule(scheduleId) {
      FROM schedule_audit_events WHERE schedule_id = $1 ORDER BY created_at DESC LIMIT 20`,
     [scheduleId]
   );
-  return { ...scheduleResult.rows[0], versions: versions.rows, audit: audit.rows };
+  const visibleVersions = facultyId ? versions.rows.map(version => ({ ...version, entries: version.entries.filter(entry => entry.facultyId === facultyId) })) : versions.rows;
+  return { ...scheduleResult.rows[0], versions: visibleVersions, audit: facultyId ? [] : audit.rows };
 }
 
 export async function restoreScheduleVersion(scheduleId, versionId) {
