@@ -38,6 +38,7 @@
         <a class="nav-link" href="#timetable" title="Timetable"><span class="nav-icon">▤</span> Timetable</a>
         <a class="nav-link" href="#planner" title="Scenario planner"><span class="nav-icon">↗</span> Scenario planner</a>
         <a class="nav-link" href="#resources" title="Resources"><span class="nav-icon">◇</span> Resources</a>
+        <a class="nav-link admin-nav" href="#availability" title="Availability"><span class="nav-icon">◷</span> Availability</a>
         <a class="nav-link admin-nav" href="#accounts" title="Accounts"><span class="nav-icon">♙</span> Accounts</a>
       </nav>
       <div class="sidebar-bottom">
@@ -206,6 +207,29 @@
             <div class="saved-list" id="savedList"></div>
           </section>
 
+          <section class="panel availability-panel hidden" id="availability">
+            <div class="panel-heading compact"><div><div class="section-kicker">SCHEDULING CONSTRAINTS</div><h2>Availability</h2><p>Mark periods that cannot be scheduled for a faculty member or section.</p></div></div>
+            <div class="availability-columns">
+              <section class="availability-editor" aria-labelledby="facultyAvailabilityTitle">
+                <div class="availability-editor-heading"><div><h3 id="facultyAvailabilityTitle">Faculty unavailability</h3><p>Selected periods are excluded from this faculty member's timetable.</p></div></div>
+                <label for="availabilityFaculty">Faculty member</label>
+                <select class="field-control" id="availabilityFaculty"></select>
+                <div class="availability-grid-wrap" id="facultyAvailabilityGrid"></div>
+                <button class="primary-button" type="button" id="saveFacultyAvailability">Save faculty availability</button>
+                <p class="resource-form-status" id="facultyAvailabilityStatus" role="status">Choose periods when this faculty member is unavailable.</p>
+              </section>
+              <section class="availability-editor" aria-labelledby="sectionBlocksTitle">
+                <div class="availability-editor-heading"><div><h3 id="sectionBlocksTitle">Section blocked periods</h3><p>Protect periods when a section cannot have classes.</p></div></div>
+                <label for="availabilitySection">Section</label>
+                <select class="field-control" id="availabilitySection"></select>
+                <div class="availability-grid-wrap" id="sectionBlockedGrid"></div>
+                <label for="sectionBlockReason">Reason (optional)</label>
+                <input class="field-control" id="sectionBlockReason" maxlength="120" placeholder="e.g. Department activity">
+                <button class="primary-button" type="button" id="saveSectionBlocks">Save section blocks</button>
+                <p class="resource-form-status" id="sectionBlocksStatus" role="status">Choose periods to protect for this section.</p>
+              </section>
+            </div>
+          </section>
           <section class="panel accounts-panel hidden" id="accounts">
             <div class="panel-heading compact"><div><div class="section-kicker">ACCESS CONTROL</div><h2>User accounts</h2><p>Create and manage administrator and faculty access.</p></div><span class="resource-count" id="accountCount">0</span></div>
             <div class="account-list" id="accountList"><p class="saved-empty">Loading accounts…</p></div>
