@@ -46,7 +46,7 @@ Express API
 
 ## Scheduling constraints
 
-The scheduler validates faculty qualification, weekly session limits, faculty unavailable slots, section blocked slots, room capacity and type, and section/faculty/room collisions before placing a session. Availability and blocked-period settings are persisted in PostgreSQL, edited through administrator-only weekly dashboard grids and replaced through protected API endpoints. The current slot grid is shared across weekdays.
+The scheduler validates faculty qualification, weekly session limits, faculty unavailable slots, section blocked slots, room capacity and type, and section/faculty/room collisions before placing a session. For each session it evaluates every feasible day, slot and room candidate, preferring lower student-gap counts and more balanced section and faculty daily loads. Candidate selection is deterministic; it is a heuristic objective, not a global optimizer. Availability and blocked-period settings are persisted in PostgreSQL, edited through administrator-only weekly dashboard grids and replaced through protected API endpoints. The current slot grid is shared across weekdays.
 
 ## Authentication and access
 
