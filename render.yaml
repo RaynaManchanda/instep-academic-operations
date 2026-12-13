@@ -30,5 +30,4 @@ databases:
     postgresMajorVersion: "16"
     databaseName: instep_postgres
     user: instep_postgres_user
-    diskSizeGB: 1
     ipAllowList: []
