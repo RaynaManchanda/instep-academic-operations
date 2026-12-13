@@ -18,11 +18,13 @@
       <div class="section-kicker">SECURE WORKSPACE</div>
       <h1 id="authTitle">Sign in to INSTEP</h1>
       <p>Access your institution's academic operations workspace.</p>
+      <div id="registerNameField" class="hidden"><label for="registerName">Your name</label><input id="registerName" class="field-control" type="text" maxlength="120" autocomplete="name"></div>
       <label for="loginEmail">Email address</label>
       <input id="loginEmail" class="field-control" type="email" autocomplete="username" required maxlength="254">
       <label for="loginPassword">Password</label>
       <input id="loginPassword" class="field-control" type="password" autocomplete="current-password" required maxlength="72">
       <button class="primary-button full-width" id="loginButton" type="submit">Sign in</button>
+      <button class="text-button full-width" id="authModeButton" type="button">First time here? Create administrator account</button>
       <p class="auth-error hidden" id="loginError" role="alert"></p>
     </form>
   </section>
