@@ -897,6 +897,26 @@ async function showLogin() {
   $("#loginEmail").focus();
 }
 
+let registrationAvailable = false;
+let authMode = "login";
+async function setupRegistration() {
+  try {
+    const result = await request("/api/auth/registration-available");
+    registrationAvailable = result.available;
+    $("#authModeButton").classList.toggle("hidden", !registrationAvailable);
+  } catch { $("#authModeButton").classList.add("hidden"); }
+}
+function setAuthMode(mode) {
+  authMode = mode;
+  const registering = mode === "register";
+  $("#authTitle").textContent = registering ? "Create your INSTEP account" : "Sign in to INSTEP";
+  $("#loginButton").textContent = registering ? "Create administrator account" : "Sign in";
+  $("#authModeButton").textContent = registering ? "Already have an account? Sign in" : "First time here? Create administrator account";
+  $("#registerNameField").classList.toggle("hidden", !registering);
+  $("#registerName").required = registering;
+  $("#loginPassword").setAttribute("autocomplete", registering ? "new-password" : "current-password");
+  $("#loginError").classList.add("hidden");
+}
 async function signIn(event) {
   event.preventDefault();
   const button = $("#loginButton");
@@ -905,9 +925,10 @@ async function signIn(event) {
   button.disabled = true;
   button.textContent = "Signing in…";
   try {
-    const result = await request("/api/auth/login", {
+    const registering = authMode === "register";
+    const result = await request(registering ? "/api/auth/register" : "/api/auth/login", {
       method: "POST",
-      body: JSON.stringify({ email: $("#loginEmail").value, password: $("#loginPassword").value })
+      body: JSON.stringify({ email: $("#loginEmail").value, password: $("#loginPassword").value, ...(registering ? { displayName: $("#registerName").value } : {}) })
     });
     currentUser = result.user;
     csrfToken = result.csrfToken;
@@ -932,6 +953,7 @@ async function signOut() {
 
 async function start() {
   $("#loginForm").addEventListener("submit", signIn);
+  $("#authModeButton").addEventListener("click", () => setAuthMode(authMode === "login" ? "register" : "login"));
   $("#logoutButton").addEventListener("click", signOut);
   try {
     const session = await request("/api/auth/me");
@@ -940,6 +962,7 @@ async function start() {
     await initializeWorkspace();
   } catch {
     await showLogin();
+    await setupRegistration();
   }
 }
 
