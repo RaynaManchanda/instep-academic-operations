@@ -30,7 +30,7 @@ export async function listSchedules({ facultyId = null } = {}) {
     ) AS latest ON TRUE
     WHERE ($1::text IS NULL OR EXISTS (
       SELECT 1 FROM timetable_versions AS faculty_version,
-           LATERAL jsonb_array_elements(faculty_version.entries) AS entry
+           LATERAL jsonb_array_elements(faculty_version.entries) AS entries(entry)
       WHERE faculty_version.schedule_id = schedule.id AND entry->>'facultyId' = $1
     ))
     ORDER BY schedule.updated_at DESC
