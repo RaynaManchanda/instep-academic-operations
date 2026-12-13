@@ -343,6 +343,8 @@ function changeResourceType(type) {
   if (!Object.hasOwn(resourceLabels, type)) return;
   state.resourceType = type;
   state.editingResourceId = null;
+  $("#csvImportType").value = type;
+  clearCsvPreview();
   renderAcademicResources();
 }
 
