@@ -1530,3 +1530,22 @@ body[data-theme] .tip-card p {
 .account-form .resource-form-fields label { display:grid; gap:6px; font-size:11px; color:#657184; }
 .account-form .field-control { width:100%; min-height:38px; }
 @media(max-width:640px) { .account-form .resource-form-fields { grid-template-columns:1fr; } .account-row { align-items:flex-start; flex-direction:column; } }
+
+/* Weekly availability and protected-period editors */
+.availability-panel { margin-top:16px; }
+.availability-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+.availability-editor { min-width:0; padding:16px; border:1px solid var(--line); border-radius:12px; background:var(--surface,#fff); }
+.availability-editor-heading h3 { margin:0; font:700 14px Manrope,sans-serif; color:var(--ink); }
+.availability-editor-heading p { margin:5px 0 14px; color:var(--muted); font-size:11px; line-height:1.5; }
+.availability-editor > label { display:block; margin:10px 0 6px; color:var(--muted); font-size:11px; font-weight:600; }
+.availability-editor > .field-control { width:100%; margin-bottom:10px; }
+.availability-grid-wrap { width:100%; overflow-x:auto; margin:8px 0 14px; }
+.availability-grid { width:100%; min-width:420px; border-collapse:separate; border-spacing:3px; font-size:10px; }
+.availability-grid th { padding:7px 4px; color:var(--muted); font-size:9px; font-weight:700; text-align:center; white-space:nowrap; }
+.availability-grid th:first-child { text-align:left; }
+.availability-grid td { padding:0; text-align:center; }
+.availability-cell { display:grid; place-items:center; min-height:32px; border:1px solid var(--line); border-radius:6px; cursor:pointer; background:var(--page,#f6f7f9); }
+.availability-cell:has(input:checked) { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 13%,white); }
+.availability-cell input { width:14px; height:14px; accent-color:var(--accent); cursor:pointer; }
+.availability-editor > .primary-button { width:100%; }
+@media(max-width:900px) { .availability-columns { grid-template-columns:1fr; } }
