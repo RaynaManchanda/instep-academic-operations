@@ -200,7 +200,7 @@ function clearCsvPreview(message = "Choose a resource type and CSV file to begin
 
 function downloadCsvTemplate() {
   const type = $("#csvImportType").value;
-  const content = csvTemplateHeaders[type] + "\\r\\n";
+  const content = csvTemplateHeaders[type] + "\r\n";
   const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
