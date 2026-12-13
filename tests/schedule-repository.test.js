@@ -75,7 +75,7 @@ if (!enabled) {
 
   test("academic records can be created, edited and removed with their relationships", async () => {
     const subject = { id: "TST-SUB", name: "Test Systems", roomType: "CLASSROOM" };
-    const faculty = { id: "TST-FAC", name: "Test Faculty", qualifiedSubjectIds: [subject.id] };
+    const faculty = { id: "TST-FAC", name: "Test Faculty", maxSessionsPerWeek: 18, qualifiedSubjectIds: [subject.id] };
     const section = { id: "TST-SEC", name: "Test Section", size: 24 };
     const requirement = {
       id: "TST-REQ",
