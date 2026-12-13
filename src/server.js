@@ -183,8 +183,11 @@ app.delete("/api/catalog/:type/:id", requireRole("ADMIN"), requireCsrf, async (r
   } catch (error) { next(error); }
 });
 
-app.get("/api/schedules", async (_req, res, next) => {
-  try { res.json({ schedules: await listSchedules() }); } catch (error) { next(error); }
+app.get("/api/schedules", async (req, res, next) => {
+  try {
+    const facultyId = req.session.user.role === "FACULTY" ? req.session.user.facultyId : null;
+    res.json({ schedules: await listSchedules({ facultyId }));
+  } catch (error) { next(error); }
 });
 
 app.post("/api/schedules", requireRole("ADMIN"), requireCsrf, async (req, res, next) => {
@@ -203,7 +206,8 @@ app.post("/api/schedules", requireRole("ADMIN"), requireCsrf, async (req, res, n
 app.get("/api/schedules/:scheduleId", async (req, res, next) => {
   if (!UUID_PATTERN.test(req.params.scheduleId)) return res.status(400).json({ error: "The timetable ID is not valid." });
   try {
-    const schedule = await getSchedule(req.params.scheduleId);
+    const facultyId = req.session.user.role === "FACULTY" ? req.session.user.facultyId : null;
+    const schedule = await getSchedule(req.params.scheduleId, { facultyId });
     if (!schedule) return res.status(404).json({ error: "Timetable not found." });
     return res.json(schedule);
   } catch (error) { next(error); }
