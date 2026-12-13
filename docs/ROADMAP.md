@@ -29,6 +29,7 @@
 - [x] Restrict faculty timetable results to sessions assigned to their linked faculty record.
 - [ ] Add institution-level data isolation.
 - [x] Model faculty availability, workload limits and section blocks.
+- [x] Add admin dashboard grids to manage weekly faculty unavailability and section blocked periods.
 - [ ] Improve search and benchmark scheduling quality.
 - [ ] Add approval workflow, audit views and controlled publishing.
 
