@@ -158,6 +158,56 @@ export async function deleteAcademicResource(type, id) {
   return result.rowCount > 0;
 }
 
+export async function importAcademicResources(type, records) {
+  requireDatabase();
+  const supported = new Set(["sections", "faculty", "rooms", "subjects", "requirements"]);
+  if (!supported.has(type)) {
+    const error = new Error("Choose a supported academic resource type.");
+    error.status = 404;
+    throw error;
+  }
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    for (const record of records) {
+      if (type === "sections") {
+        await client.query("INSERT INTO academic_sections (id, name, size) VALUES ($1, $2, $3)", [record.id, record.name, record.size]);
+      } else if (type === "faculty") {
+        await client.query("INSERT INTO academic_faculty (id, name, max_sessions_per_week) VALUES ($1, $2, $3)", [record.id, record.name, record.maxSessionsPerWeek]);
+        for (const subjectId of record.qualifiedSubjectIds) {
+          await client.query("INSERT INTO faculty_subject_qualifications (faculty_id, subject_id) VALUES ($1, $2)", [record.id, subjectId]);
+        }
+      } else if (type === "rooms") {
+        await client.query("INSERT INTO academic_rooms (id, name, type, capacity) VALUES ($1, $2, $3, $4)", [record.id, record.name, record.type, record.capacity]);
+      } else if (type === "subjects") {
+        await client.query("INSERT INTO academic_subjects (id, name, room_type) VALUES ($1, $2, $3)", [record.id, record.name, record.roomType]);
+      } else {
+        await client.query(
+          "INSERT INTO teaching_requirements (id, name, section_id, subject_id, faculty_id, sessions_per_week, room_type) VALUES ($1, $2, $3, $4, $5, $6, $7)",
+          [record.id, record.name, record.sectionId, record.subjectId, record.facultyId, record.sessionsPerWeek, record.roomType]
+        );
+      }
+    }
+    await client.query("COMMIT");
+    return records.length;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    if (error.code === "23505") {
+      error.status = 409;
+      error.message = "An imported ID or faculty qualification already exists. No records were imported.";
+    } else if (error.code === "23503") {
+      error.status = 400;
+      error.message = "An imported relationship references a record that does not exist. No records were imported.";
+    } else if (error.code === "23514" || error.code === "22P02") {
+      error.status = 400;
+      error.message = "An imported value is outside the allowed range. No records were imported.";
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export async function replaceFacultyUnavailableSlots(facultyId, slots) {
   requireDatabase();
   const client = await pool.connect();
