@@ -1,42 +1,32 @@
 # INSTEP roadmap
 
-## Milestone 1 — Working scheduling prototype
-- [x] Establish project identity and provenance.
-- [x] Create synthetic academic catalogue.
-- [x] Add hard-constraint validation and deterministic baseline scheduler.
-- [x] Add disruption scenario proposals and transparent scoring baseline.
-- [x] Add responsive dashboard, timetable view and appearance themes.
+INSTEP is being completed as a focused, single-institution academic scheduling product. The goal is a reliable end-to-end project that can be demonstrated locally, not an enterprise multi-tenant platform.
 
-## Milestone 2 — Persistent timetable workflow
-- [x] Add PostgreSQL connection and ordered schema migrations.
-- [x] Save named timetables and append numbered versions.
-- [x] Read timetable history and restore an earlier version as a new version.
-- [x] Record schedule creation and version changes in an audit table.
-- [x] Validate schedules before persistence.
-- [x] Run PostgreSQL integration tests in CI.
+## Completed foundation
+- [x] Project identity, synthetic catalogue and documented codebase provenance.
+- [x] Deterministic timetable generation with hard-constraint validation.
+- [x] Gap-aware placement and balanced section/faculty daily loads.
+- [x] Faculty absence, room unavailability, section cancellation and campus-closure simulations.
+- [x] PostgreSQL academic records, resource CRUD and transactional CSV import.
+- [x] Faculty availability, workload limits and section blocked periods.
+- [x] Admin/faculty authentication, role-based access and faculty-scoped timetable reads.
+- [x] Saved timetables, numbered versions, restore-as-new-version and audit-event persistence.
+- [x] Automated tests and PostgreSQL-backed CI.
 
-## Milestone 3 — Academic resource management
-- [x] Store sections, faculty, rooms, subjects and weekly teaching requirements in PostgreSQL.
-- [x] Manage faculty-to-subject qualifications.
-- [x] Add resource management screens and CRUD API endpoints.
-- [x] Generate schedules from the database catalogue when configured.
-- [x] Validate teaching requirements against faculty qualifications and room constraints.
-- [x] Add CSV templates, preview validation and transactional bulk import for institutional data.
+## Short completion checklist
+- [ ] Add a small repeatable scheduler benchmark using synthetic data; record runtime and scheduled/unscheduled counts without brittle timing assertions.
+- [ ] Add a basic timetable draft/approved/published lifecycle for administrators.
+- [ ] Add a simple scenario comparison/history view using the existing disruption alternatives and saved schedule versions.
+- [ ] Finish API error handling, health checks, logging and a focused security review.
+- [ ] Verify clean setup from the README and prepare a seeded demo deployment or reproducible local demo.
+- [ ] Run a functional accessibility and responsive-layout check (visual redesign is intentionally separate).
+- [ ] Update screenshots and a concise portfolio case study after the functional work is stable.
 
-## Milestone 4 — Access control and scheduling quality
-- [x] Add admin and faculty authentication with bcrypt password hashing and PostgreSQL-backed sessions.
-- [x] Add role-based API permissions for administrator writes and authenticated read access.
-- [x] Restrict faculty timetable results to sessions assigned to their linked faculty record.
-- [ ] Add institution-level data isolation.
-- [x] Model faculty availability, workload limits and section blocks.
-- [x] Add admin dashboard grids to manage weekly faculty unavailability and section blocked periods.
-- [x] Improve timetable placement with gap-aware scoring and balanced section/faculty daily loads.
-- [ ] Add repeatable scheduling benchmarks across larger synthetic catalogues.
-- [ ] Add approval workflow, audit views and controlled publishing.
+## Explicitly deferred
+- Multi-institution tenant isolation: out of scope for this single-institution release.
+- Advanced approval chains, notifications and complex audit analytics.
+- Global-optimization scheduling algorithms and large-scale performance tuning.
+- UI redesign, visual polish and animation work.
 
-## Milestone 5 — Product finish and release
-- [ ] Add scenario comparison and what-if history.
-- [ ] Complete responsive user experience and accessibility review.
-- [ ] Add observability, rate limits and security review.
-- [ ] Deploy a demo environment with seeded synthetic data.
-- [ ] Prepare screenshots, demo video and portfolio case study.
+## Completion rule
+Do not mark the project complete until the short checklist is implemented or explicitly documented as deferred, automated CI is green on the final commit, and the documented setup has been checked.
