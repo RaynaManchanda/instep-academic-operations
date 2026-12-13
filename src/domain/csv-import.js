@@ -15,7 +15,7 @@ export function parseCsv(source, type) {
   const schema = schemas[type];
   if (!schema) return { rows: [], errors: ["Choose a supported resource type."] };
 
-  const input = source.replace(/^\\uFEFF/, "");
+  const input = source.replace(/^\uFEFF/, "");
   const records = [];
   let record = [];
   let field = "";
@@ -52,7 +52,7 @@ export function parseCsv(source, type) {
   if (records.length < 2) return { rows: [], errors: ["Include a header row and at least one data row."] };
   if (records.length > 501) return { rows: [], errors: ["Import up to 500 records at a time."] };
 
-  const headers = records[0].map(value => value.replace(/^\\s+|\\s+$/g, ""));
+  const headers = records[0].map(value => value.replace(/^\s+|\s+$/g, ""));
   const errors = [];
   if (new Set(headers).size !== headers.length) errors.push("The CSV contains duplicate column headers.");
   const missing = schema.filter(header => !headers.includes(header) && !(type === "faculty" && ["maxSessionsPerWeek", "qualifiedSubjectIds"].includes(header)) && !(["subjects", "requirements"].includes(type) && header === "roomType"));
