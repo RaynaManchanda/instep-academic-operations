@@ -1516,3 +1516,17 @@ body[data-theme] .tip-card p {
 .account-name { color:#586579; font-size:11px; font-weight:600; }
 .role-readonly { padding:8px 10px; border-radius:7px; background:#f3f5f8; color:#697586; font-size:11px; }
 @media(max-width:560px) { .auth-card { padding:25px 20px; } .account-name { display:none; } }
+
+.accounts-panel { margin-top:16px; }
+.account-list { display:grid; gap:8px; margin-bottom:18px; }
+.account-row { align-items:center; gap:14px; }
+.account-row > div:first-child { min-width:0; }
+.account-row small { overflow-wrap:anywhere; }
+.account-status { font-size:10px; font-weight:700; padding:5px 8px; border-radius:20px; }
+.account-status.active { color:#18845d; background:#eaf8f1; }
+.account-status.inactive { color:#a34a42; background:#fff0ee; }
+.account-form { border-top:1px solid var(--line); padding-top:16px; }
+.account-form .resource-form-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.account-form .resource-form-fields label { display:grid; gap:6px; font-size:11px; color:#657184; }
+.account-form .field-control { width:100%; min-height:38px; }
+@media(max-width:640px) { .account-form .resource-form-fields { grid-template-columns:1fr; } .account-row { align-items:flex-start; flex-direction:column; } }
