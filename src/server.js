@@ -164,6 +164,7 @@ function validateResourceInput(type, record) {
   if (type === "requirements" && record.roomType !== null && record.roomType !== "CLASSROOM" && record.roomType !== "LAB") return "Choose a valid room requirement.";
   if (type === "faculty" && (!Number.isInteger(record.maxSessionsPerWeek ?? 18) || (record.maxSessionsPerWeek ?? 18) < 1 || (record.maxSessionsPerWeek ?? 18) > 40)) return "Maximum weekly sessions must be between 1 and 40.";
   if (type === "faculty" && (!Array.isArray(record.qualifiedSubjectIds) || record.qualifiedSubjectIds.some(id => typeof id !== "string"))) return "Choose the subjects this faculty member can teach.";
+  if (type === "faculty" && new Set(record.qualifiedSubjectIds).size !== record.qualifiedSubjectIds.length) return "A subject qualification must not be repeated.";
   if (type === "requirements" && (!Number.isInteger(record.sessionsPerWeek) || record.sessionsPerWeek < 1 || record.sessionsPerWeek > 10 || !record.sectionId || !record.subjectId || !record.facultyId)) return "Choose a section, subject, faculty member and 1–10 weekly sessions.";
   return null;
 }
