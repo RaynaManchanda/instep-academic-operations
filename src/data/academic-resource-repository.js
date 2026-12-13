@@ -10,9 +10,9 @@ const resourceConfig = {
   },
   faculty: {
     table: "academic_faculty",
-    fields: ["id", "name", "qualifiedSubjectIds"],
-    select: "id, name",
-    values: record => [record.id, record.name]
+    fields: ["id", "name", "maxSessionsPerWeek", "qualifiedSubjectIds"],
+    select: 'id, name, max_sessions_per_week AS "maxSessionsPerWeek"',
+    values: record => [record.id, record.name, record.maxSessionsPerWeek ?? 18]
   },
   rooms: {
     table: "academic_rooms",
@@ -54,13 +54,15 @@ function configFor(type) {
 
 export async function getAcademicCatalog() {
   if (!pool) return demoCatalog;
-  const [sections, facultyRows, rooms, subjects, requirements, qualifications] = await Promise.all([
+  const [sections, facultyRows, rooms, subjects, requirements, qualifications, unavailable, blocked] = await Promise.all([
     pool.query("SELECT id, name, size FROM academic_sections ORDER BY name"),
     pool.query("SELECT id, name FROM academic_faculty ORDER BY name"),
     pool.query("SELECT id, name, type, capacity FROM academic_rooms ORDER BY name"),
     pool.query('SELECT id, name, room_type AS "roomType" FROM academic_subjects ORDER BY name'),
     pool.query('SELECT id, name, section_id AS "sectionId", subject_id AS "subjectId", faculty_id AS "facultyId", sessions_per_week AS "sessionsPerWeek", room_type AS "roomType" FROM teaching_requirements ORDER BY id'),
-    pool.query("SELECT faculty_id, subject_id FROM faculty_subject_qualifications ORDER BY faculty_id, subject_id")
+    pool.query("SELECT faculty_id, subject_id FROM faculty_subject_qualifications ORDER BY faculty_id, subject_id"),
+    pool.query('SELECT faculty_id AS "facultyId", day, slot_id AS "slotId" FROM faculty_unavailable_slots ORDER BY faculty_id, day, slot_id'),
+    pool.query('SELECT section_id AS "sectionId", day, slot_id AS "slotId", reason FROM section_blocked_slots ORDER BY section_id, day, slot_id')
   ]);
   const qualifiedByFaculty = new Map();
   for (const row of qualifications.rows) {
@@ -72,6 +74,8 @@ export async function getAcademicCatalog() {
     slots: demoCatalog.slots,
     sections: sections.rows,
     faculty: facultyRows.rows.map(item => ({ ...item, qualifiedSubjectIds: qualifiedByFaculty.get(item.id) || [] })),
+    facultyUnavailableSlots: unavailable.rows,
+    sectionBlockedSlots: blocked.rows,
     rooms: rooms.rows,
     subjects: subjects.rows,
     requirements: requirements.rows
@@ -103,7 +107,7 @@ export async function saveAcademicResource(type, record, existingId = null) {
     await client.query("BEGIN");
     if (existingId) {
       if (type === "faculty") {
-        await client.query("UPDATE academic_faculty SET id = $1, name = $2 WHERE id = $3", [record.id, record.name, existingId]);
+        await client.query("UPDATE academic_faculty SET id = $1, name = $2, max_sessions_per_week = $3 WHERE id = $4", [record.id, record.name, record.maxSessionsPerWeek ?? 18, existingId]);
         await client.query("DELETE FROM faculty_subject_qualifications WHERE faculty_id = $1", [record.id]);
         for (const subjectId of record.qualifiedSubjectIds) {
           await client.query("INSERT INTO faculty_subject_qualifications (faculty_id, subject_id) VALUES ($1, $2)", [record.id, subjectId]);
@@ -117,7 +121,7 @@ export async function saveAcademicResource(type, record, existingId = null) {
         await client.query(`UPDATE ${config.table} SET ${assignments.join(", ")} WHERE id = $1`, [existingId, ...values.slice(1)]);
       }
     } else if (type === "faculty") {
-      await client.query("INSERT INTO academic_faculty (id, name) VALUES ($1, $2)", [record.id, record.name]);
+      await client.query("INSERT INTO academic_faculty (id, name, max_sessions_per_week) VALUES ($1, $2, $3)", [record.id, record.name, record.maxSessionsPerWeek ?? 18]);
       for (const subjectId of record.qualifiedSubjectIds) {
         await client.query("INSERT INTO faculty_subject_qualifications (faculty_id, subject_id) VALUES ($1, $2)", [record.id, subjectId]);
       }
