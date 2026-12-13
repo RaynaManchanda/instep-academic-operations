@@ -126,7 +126,8 @@ async function validateImportBatch(type, rows) {
 
 async function inspectImport(type, csv) {
   if (!RESOURCE_TYPES.has(type)) return { rows: [], errors: ["Choose a supported resource type."] };
-  await listAcademicResources(type);\n  const parsed = parseCsv(csv, type);
+  await listAcademicResources(type);
+  const parsed = parseCsv(csv, type);
   if (parsed.errors.length) return parsed;
   const validationErrors = await validateImportBatch(type, parsed.rows);
   return { rows: parsed.rows, errors: validationErrors };
