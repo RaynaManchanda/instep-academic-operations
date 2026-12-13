@@ -1829,3 +1829,68 @@ body {
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important; }
 }
+
+
+/* Final interaction and spacing pass */
+html { scroll-behavior:smooth; }
+#overview,#timetable,#planner,#resources,#availability,#accounts {
+  scroll-margin-top:22px;
+}
+.topbar {
+  position:sticky;
+  top:0;
+  z-index:4;
+  background:rgba(247,247,251,.92);
+  backdrop-filter:blur(14px);
+}
+.panel-heading h2 { line-height:1.3; }
+.timetable tbody tr:hover td:not(:first-child) { background:#fcfbff; }
+.class-card {
+  min-height:43px;
+  transition:transform .15s ease,box-shadow .15s ease;
+}
+.class-card:hover {
+  transform:translateY(-1px);
+  box-shadow:0 4px 10px rgba(61,52,125,.08);
+}
+.class-card strong { line-height:1.4; }
+.panel-actions .subtle-button:hover,
+.panel-actions .text-button:hover,
+.saved-action:hover {
+  color:var(--accent-strong);
+}
+.resource-row { min-width:0; }
+.resource-name { overflow-wrap:anywhere; }
+.managed-resource-actions button:focus-visible,
+.nav-link:focus-visible,
+.primary-button:focus-visible,
+.subtle-button:focus-visible,
+.icon-button:focus-visible,
+.resource-tab:focus-visible {
+  outline:3px solid rgba(113,100,216,.25);
+  outline-offset:2px;
+}
+.field-control:focus-visible,.select-control:focus-visible {
+  outline:none;
+}
+@media(min-width:1400px) {
+  .main-content { padding-left:48px;padding-right:48px; }
+  .content-grid { grid-template-columns:minmax(0,1.8fr) minmax(320px,.78fr); }
+  .timetable td { height:88px; }
+  .class-card { min-height:48px;padding:8px; }
+}
+@media(max-width:900px) {
+  .topbar { top:0; }
+  .content-grid { gap:13px; }
+}
+@media(max-width:600px) {
+  .topbar { position:relative;backdrop-filter:none; }
+  .page-heading .primary-button { width:100%; }
+  .timetable-panel .panel-heading { gap:10px; }
+  .timetable { min-width:590px; }
+  .class-card { min-height:40px; }
+  .page-footer { padding-bottom:14px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; }
+}
