@@ -25,7 +25,9 @@
 
 ## Milestone 4 — Access control and scheduling quality
 - [x] Add admin and faculty authentication with bcrypt password hashing and PostgreSQL-backed sessions.
-- [x] Add role-based API permissions for administrator writes and authenticated read access.\n- [x] Restrict faculty timetable results to sessions assigned to their linked faculty record.\n- [ ] Add institution-level data isolation.
+- [x] Add role-based API permissions for administrator writes and authenticated read access.
+- [x] Restrict faculty timetable results to sessions assigned to their linked faculty record.
+- [ ] Add institution-level data isolation.
 - [ ] Model faculty availability, workload limits and section blocks.
 - [ ] Improve search and benchmark scheduling quality.
 - [ ] Add approval workflow, audit views and controlled publishing.
