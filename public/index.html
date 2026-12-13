@@ -187,6 +187,21 @@
                 <button type="button" class="resource-tab" data-resource-tab="requirements">Teaching</button>
               </div>
               <div class="managed-resource-list" id="managedResourceList"></div>
+              <section class="csv-import" aria-labelledby="csvImportTitle">
+                <div class="csv-import-heading"><div><strong id="csvImportTitle">Import from CSV</strong><small>Upload a resource file, review validation, then import.</small></div><button type="button" class="text-button" id="downloadCsvTemplate">↓ Template</button></div>
+                <div class="csv-import-controls">
+                  <label for="csvImportType">Resource type</label>
+                  <select id="csvImportType" class="field-control">
+                    <option value="sections">Sections</option><option value="faculty">Faculty</option><option value="rooms">Rooms</option><option value="subjects">Subjects</option><option value="requirements">Teaching requirements</option>
+                  </select>
+                  <label for="csvImportFile">CSV file</label>
+                  <input id="csvImportFile" class="field-control" type="file" accept=".csv,text/csv">
+                  <button type="button" class="primary-button" id="previewCsvButton">Validate file</button>
+                </div>
+                <div class="csv-import-result" id="csvImportResult" aria-live="polite">Choose a resource type and CSV file to begin.</div>
+                <div class="csv-preview-wrap hidden" id="csvPreviewWrap"></div>
+                <button type="button" class="primary-button hidden" id="commitCsvImport" disabled>Import validated records</button>
+              </section>
               <form id="resourceForm" class="resource-form">
                 <div class="resource-form-title"><strong id="resourceFormTitle">Add section</strong><button type="button" class="text-button hidden" id="cancelResourceEdit">Cancel edit</button></div>
                 <div id="resourceFields"></div>
