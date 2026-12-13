@@ -619,6 +619,8 @@ async function initializeWorkspace() {
     $("#authScreen").classList.add("hidden");
     $("#accountName").textContent = currentUser.displayName;
     const isAdmin = currentUser.role === "ADMIN";
+    $(".admin-nav").classList.toggle("hidden", !isAdmin);
+    $("#accounts").classList.toggle("hidden", !isAdmin);
     if (!isAdmin) {
       $("#resourceForm").classList.add("hidden");
       $("#generateButton").classList.add("hidden");
@@ -626,6 +628,12 @@ async function initializeWorkspace() {
       $("#saveScheduleButton").classList.add("hidden");
     }
     state.catalog = await request("/api/catalog");
+    if (isAdmin) {
+      populateAccountFaculty();
+      $("#accountRole").addEventListener("change", populateAccountFaculty);
+      $("#accountForm").addEventListener("submit", createAccount);
+      await loadAccounts();
+    }
     populateDisruptionFields();
     populateSlots();
     document.querySelectorAll(".nav-link").forEach(link => {
@@ -668,6 +676,52 @@ async function initializeWorkspace() {
   } catch (error) {
     $("#timetableBody").innerHTML = `<tr><td colspan="6" class="loading-cell">${escapeHtml(error.message)}. Check that the INSTEP server is running.</td></tr>`;
   }
+}
+
+async function loadAccounts() {
+  const result = await request("/api/auth/users");
+  const users = result.users;
+  $("#accountCount").textContent = users.length;
+  $("#accountList").innerHTML = users.length ? users.map(user =>
+    '<article class="managed-resource-item account-row"><div><strong>' + escapeHtml(user.displayName) + '</strong><small>' + escapeHtml(user.email) + " · " + user.role + " · " + escapeHtml(user.facultyId || "No faculty link") + '</small></div><div class="managed-resource-actions"><span class="account-status ' + (user.isActive ? "active" : "inactive") + '">' + (user.isActive ? "Active" : "Inactive") + '</span><button type="button" data-toggle-account="' + user.id + '" data-active="' + user.isActive + '">' + (user.isActive ? "Deactivate" : "Activate") + '</button></div></article>'
+  ).join("") : '<p class="saved-empty">No user accounts yet.</p>';
+  $("#accountList").querySelectorAll("[data-toggle-account]").forEach(button => {
+    button.addEventListener("click", async () => {
+      const nextActive = button.dataset.active !== "true";
+      if (!window.confirm((nextActive ? "Activate" : "Deactivate") + " this account?")) return;
+      try {
+        await request("/api/auth/users/" + button.dataset.toggleAccount + "/active", { method: "PATCH", body: JSON.stringify({ isActive: nextActive }) });
+        await loadAccounts();
+        showToast(nextActive ? "Account activated." : "Account deactivated; active sessions were ended.");
+      } catch (error) { showToast(error.message); }
+    });
+  });
+}
+
+function populateAccountFaculty() {
+  $("#accountFaculty").innerHTML = state.catalog.faculty.map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml(item.name) + " · " + escapeHtml(item.id) + '</option>').join("");
+  const isFaculty = $("#accountRole").value === "FACULTY";
+  $("#facultyAccountField").classList.toggle("hidden", !isFaculty);
+  $("#accountFaculty").required = isFaculty;
+}
+
+async function createAccount(event) {
+  event.preventDefault();
+  const form = $("#accountForm");
+  const values = Object.fromEntries(new FormData(form).entries());
+  if (values.role === "ADMIN") values.facultyId = null;
+  const button = $("#createAccountButton");
+  button.disabled = true;
+  $("#accountFormStatus").textContent = "Creating account…";
+  try {
+    await request("/api/auth/users", { method: "POST", body: JSON.stringify(values) });
+    form.reset();
+    populateAccountFaculty();
+    await loadAccounts();
+    $("#accountFormStatus").textContent = "Account created. Share the temporary password securely with its owner.";
+    showToast("User account created.");
+  } catch (error) { $("#accountFormStatus").textContent = error.message; }
+  finally { button.disabled = false; }
 }
 
 async function showLogin() {
