@@ -8,11 +8,13 @@ import { generateSchedule, simulateDisruption } from "./domain/scheduler.js";
 import { DAYS } from "./domain/constraints.js";
 import { validateTimetableEntries } from "./domain/timetable-validation.js";
 import { checkDatabaseConnection } from "./data/database.js";
+import { parseCsv } from "./domain/csv-import.js";
 import {
   getAcademicCatalog,
   listAcademicResources,
   saveAcademicResource,
   deleteAcademicResource,
+  importAcademicResources,
   replaceFacultyUnavailableSlots,
   replaceSectionBlockedSlots
 } from "./data/academic-resource-repository.js";
@@ -98,6 +100,54 @@ app.get("/api/catalog", async (_req, res, next) => {
   try { res.json(await getAcademicCatalog()); } catch (error) { next(error); }
 });
 
+async function validateImportBatch(type, rows) {
+  const catalog = await getAcademicCatalog();
+  const existing = catalog[type] || [];
+  const knownIds = new Set(existing.map(item => item.id));
+  const incomingIds = new Set();
+  const errors = [];
+  for (const [index, record] of rows.entries()) {
+    const rowNumber = index + 2;
+    const invalid = validateResourceInput(type, record);
+    if (invalid) {
+      errors.push(`Row ${rowNumber}: ${invalid}`);
+      continue;
+    }
+    if (knownIds.has(record.id) || incomingIds.has(record.id)) {
+      errors.push(`Row ${rowNumber}: ID "${record.id}" already exists or is repeated in this file.`);
+      continue;
+    }
+    incomingIds.add(record.id);
+    const relationshipError = await validateResourceRelationships(type, record);
+    if (relationshipError) errors.push(`Row ${rowNumber}: ${relationshipError}`);
+  }
+  return errors;
+}
+
+async function inspectImport(type, csv) {
+  if (!RESOURCE_TYPES.has(type)) return { rows: [], errors: ["Choose a supported resource type."] };
+  const parsed = parseCsv(csv, type);
+  if (parsed.errors.length) return parsed;
+  const validationErrors = await validateImportBatch(type, parsed.rows);
+  return { rows: parsed.rows, errors: validationErrors };
+}
+
+app.post("/api/catalog/:type/import/preview", requireRole("ADMIN"), requireCsrf, async (req, res, next) => {
+  try {
+    const result = await inspectImport(req.params.type, req.body?.csv);
+    return res.json({ valid: result.errors.length === 0, rows: result.rows, errors: result.errors });
+  } catch (error) { next(error); }
+});
+
+app.post("/api/catalog/:type/import", requireRole("ADMIN"), requireCsrf, async (req, res, next) => {
+  try {
+    const result = await inspectImport(req.params.type, req.body?.csv);
+    if (result.errors.length) return res.status(400).json({ error: "Fix the CSV validation errors before importing.", errors: result.errors });
+    const imported = await importAcademicResources(req.params.type, result.rows);
+    return res.status(201).json({ imported, type: req.params.type });
+  } catch (error) { next(error); }
+});
+
 app.get("/api/catalog/:type", async (req, res, next) => {
   if (!RESOURCE_TYPES.has(req.params.type)) return res.status(404).json({ error: "Resource type not found." });
   try { res.json({ items: await listAcademicResources(req.params.type) }); } catch (error) { next(error); }
@@ -111,6 +161,7 @@ function validateResourceInput(type, record) {
   if (type === "rooms" && (!["CLASSROOM", "LAB"].includes(record.type) || !Number.isInteger(record.capacity) || record.capacity < 1 || record.capacity > 1000)) return "Choose a room type and a capacity between 1 and 1,000.";
   if (type === "subjects" && record.roomType !== null && record.roomType !== "CLASSROOM" && record.roomType !== "LAB") return "Choose a valid room requirement.";
   if (type === "requirements" && record.roomType !== null && record.roomType !== "CLASSROOM" && record.roomType !== "LAB") return "Choose a valid room requirement.";
+  if (type === "faculty" && (!Number.isInteger(record.maxSessionsPerWeek ?? 18) || (record.maxSessionsPerWeek ?? 18) < 1 || (record.maxSessionsPerWeek ?? 18) > 40)) return "Maximum weekly sessions must be between 1 and 40.";
   if (type === "faculty" && (!Array.isArray(record.qualifiedSubjectIds) || record.qualifiedSubjectIds.some(id => typeof id !== "string"))) return "Choose the subjects this faculty member can teach.";
   if (type === "requirements" && (!Number.isInteger(record.sessionsPerWeek) || record.sessionsPerWeek < 1 || record.sessionsPerWeek > 10 || !record.sectionId || !record.subjectId || !record.facultyId)) return "Choose a section, subject, faculty member and 1–10 weekly sessions.";
   return null;
