@@ -27,6 +27,7 @@ import {
 } from "./data/schedule-repository.js";
 
 const app = express();
+app.set("trust proxy", 1);
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const RESOURCE_TYPES = new Set(["sections", "faculty", "rooms", "subjects", "requirements"]);
