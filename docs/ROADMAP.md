@@ -30,7 +30,8 @@
 - [ ] Add institution-level data isolation.
 - [x] Model faculty availability, workload limits and section blocks.
 - [x] Add admin dashboard grids to manage weekly faculty unavailability and section blocked periods.
-- [ ] Improve search and benchmark scheduling quality.
+- [x] Improve timetable placement with gap-aware scoring and balanced section/faculty daily loads.
+- [ ] Add repeatable scheduling benchmarks across larger synthetic catalogues.
 - [ ] Add approval workflow, audit views and controlled publishing.
 
 ## Milestone 5 — Product finish and release
