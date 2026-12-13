@@ -805,7 +805,8 @@ async function initializeWorkspace() {
     });
     $("#disruptionType").addEventListener("change", populateDisruptionFields);
     $("#saveScheduleForm").addEventListener("submit", saveCurrentSchedule);
-    $("#resourceForm").addEventListener("submit", saveAcademicResource);\n    $("#csvImportType").addEventListener("change", clearCsvPreview);\n    $("#csvImportFile").addEventListener("change", clearCsvPreview);\n    $("#downloadCsvTemplate").addEventListener("click", downloadCsvTemplate);\n    $("#previewCsvButton").addEventListener("click", previewCsvImport);\n    $("#commitCsvImport").addEventListener("click", commitCsvImport);
+    $("#resourceForm").addEventListener("submit", saveAcademicResource);
+    $("#csvImportType").addEventListener("change", clearCsvPreview);\n    $("#csvImportFile").addEventListener("change", clearCsvPreview);\n    $("#downloadCsvTemplate").addEventListener("click", downloadCsvTemplate);\n    $("#previewCsvButton").addEventListener("click", previewCsvImport);\n    $("#commitCsvImport").addEventListener("click", commitCsvImport);
     $("#cancelResourceEdit").addEventListener("click", () => { state.editingResourceId = null; renderResourceForm(); });
     document.querySelectorAll("[data-resource-tab]").forEach(button => button.addEventListener("click", () => changeResourceType(button.dataset.resourceTab)));
     $("#sectionFilter").addEventListener("change", event => {
