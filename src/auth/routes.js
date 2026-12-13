@@ -39,7 +39,7 @@ router.post("/register", loginLimiter, async (req, res, next) => {
     const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
     const displayName = typeof req.body?.displayName === "string" ? req.body.displayName.trim() : "";
     const password = req.body?.password;
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || !displayName || displayName.length > 120) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !displayName || displayName.length > 120) {
       return res.status(400).json({ error: "Enter a valid email address and display name." });
     }
     if (!isStrongPassword(password)) {
