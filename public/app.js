@@ -120,7 +120,7 @@ function renderAcademicResources() {
   });
   $("#managedResourceList").innerHTML = items.length ? items.map(item => {
     const detail = type === "sections" ? `${item.size} students`
-      : type === "faculty" ? `${(item.qualifiedSubjectIds || []).length} subject qualifications`
+      : type === "faculty" ? `${(item.qualifiedSubjectIds || []).length} subject qualifications · max ${item.maxSessionsPerWeek ?? 18}/week`
         : type === "rooms" ? `${item.type === "LAB" ? "Laboratory" : "Classroom"} · ${item.capacity} seats`
           : type === "subjects" ? (item.roomType || "No room preference")
             : `${getById(state.catalog.sections, item.sectionId)?.name || item.sectionId} · ${item.sessionsPerWeek} sessions/week`;
@@ -168,6 +168,7 @@ function renderResourceForm(record = null) {
     ]);
   } else if (type === "faculty") {
     const selected = record?.qualifiedSubjectIds || [];
+    fields += fieldMarkup("Maximum sessions per week", "maxSessionsPerWeek", record?.maxSessionsPerWeek ?? 18, null, 'type="number" min="1" max="40" required');
     fields += `<div class="resource-form-fields"><span class="resource-field-label">Subjects this faculty member can teach</span><div class="check-options">${state.catalog.subjects.map(subject => `
       <label><input type="checkbox" name="qualifiedSubjectIds" value="${escapeHtml(subject.id)}" ${selected.includes(subject.id) ? "checked" : ""}> ${escapeHtml(subject.name)}</label>`).join("")}</div></div>`;
   } else if (type === "requirements") {
@@ -226,8 +227,8 @@ async function saveAcademicResource(event) {
   const form = $("#resourceForm");
   const values = Object.fromEntries(new FormData(form).entries());
   const type = state.resourceType;
-  if (["sections", "rooms", "requirements"].includes(type)) {
-    for (const key of ["size", "capacity", "sessionsPerWeek"]) {
+  if (["sections", "rooms", "requirements", "faculty"].includes(type)) {
+    for (const key of ["size", "capacity", "sessionsPerWeek", "maxSessionsPerWeek"]) {
       if (values[key] !== undefined) values[key] = Number(values[key]);
     }
   }
