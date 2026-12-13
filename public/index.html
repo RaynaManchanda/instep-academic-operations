@@ -38,6 +38,7 @@
         <a class="nav-link" href="#timetable" title="Timetable"><span class="nav-icon">▤</span> Timetable</a>
         <a class="nav-link" href="#planner" title="Scenario planner"><span class="nav-icon">↗</span> Scenario planner</a>
         <a class="nav-link" href="#resources" title="Resources"><span class="nav-icon">◇</span> Resources</a>
+        <a class="nav-link admin-nav" href="#accounts" title="Accounts"><span class="nav-icon">♙</span> Accounts</a>
       </nav>
       <div class="sidebar-bottom">
         <div class="side-note">
@@ -205,6 +206,22 @@
             <div class="saved-list" id="savedList"></div>
           </section>
 
+          <section class="panel accounts-panel hidden" id="accounts">
+            <div class="panel-heading compact"><div><div class="section-kicker">ACCESS CONTROL</div><h2>User accounts</h2><p>Create and manage administrator and faculty access.</p></div><span class="resource-count" id="accountCount">0</span></div>
+            <div class="account-list" id="accountList"><p class="saved-empty">Loading accounts…</p></div>
+            <form id="accountForm" class="resource-form account-form">
+              <div class="resource-form-title"><strong>Create account</strong></div>
+              <div class="resource-form-fields">
+                <label>Full name<input class="field-control" name="displayName" maxlength="120" required></label>
+                <label>Email address<input class="field-control" name="email" type="email" maxlength="254" required></label>
+                <label>Role<select class="field-control" name="role" id="accountRole"><option value="FACULTY">Faculty</option><option value="ADMIN">Administrator</option></select></label>
+                <label id="facultyAccountField">Link faculty record<select class="field-control" name="facultyId" id="accountFaculty"></select></label>
+                <label>Temporary password<input class="field-control" name="password" type="password" minlength="12" maxlength="72" autocomplete="new-password" required></label>
+              </div>
+              <button class="primary-button" type="submit" id="createAccountButton">Create account</button>
+              <p class="resource-form-status" id="accountFormStatus" role="status">Passwords must be 12–72 characters with lowercase, uppercase, a number and a symbol.</p>
+            </form>
+          </section>
           <section class="tip-card">
             <div class="tip-icon">✦</div>
             <div><strong>Built around real constraints</strong><p>Room capacity, faculty availability and protected breaks are treated as hard rules—not preferences.</p></div>
