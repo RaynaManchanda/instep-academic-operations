@@ -1,6 +1,6 @@
 let csrfToken = null;
 let currentUser = null;
-const state = { catalog: null, entries: [], previewEntries: null, alternatives: [], selectedSection: "all", savedSchedules: [], activeScheduleId: null, expandedScheduleId: null, resourceType: "sections", editingResourceId: null };
+const state = { catalog: null, entries: [], previewEntries: null, alternatives: [], selectedSection: "all", savedSchedules: [], activeScheduleId: null, expandedScheduleId: null, resourceType: "sections", editingResourceId: null, pendingImportCsv: null, pendingImportType: null };
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const $ = selector => document.querySelector(selector);
 
@@ -176,6 +176,89 @@ async function saveAvailability(kind) {
   } catch (error) {
     $(status).textContent = error.message;
   } finally {
+    button.disabled = false;
+  }
+}
+
+const csvTemplateHeaders = {
+  sections: "id,name,size",
+  faculty: "id,name,maxSessionsPerWeek,qualifiedSubjectIds",
+  rooms: "id,name,type,capacity",
+  subjects: "id,name,roomType",
+  requirements: "id,name,sectionId,subjectId,facultyId,sessionsPerWeek,roomType"
+};
+
+function clearCsvPreview(message = "Choose a resource type and CSV file to begin.") {
+  state.pendingImportCsv = null;
+  state.pendingImportType = null;
+  $("#csvImportResult").textContent = message;
+  $("#csvPreviewWrap").classList.add("hidden");
+  $("#csvPreviewWrap").innerHTML = "";
+  $("#commitCsvImport").classList.add("hidden");
+  $("#commitCsvImport").disabled = true;
+}
+
+function downloadCsvTemplate() {
+  const type = $("#csvImportType").value;
+  const content = csvTemplateHeaders[type] + "\\r\\n";
+  const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `instep-${type}-template.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+async function previewCsvImport() {
+  const file = $("#csvImportFile").files[0];
+  const type = $("#csvImportType").value;
+  clearCsvPreview("Reading and validating CSV…");
+  if (!file) {
+    $("#csvImportResult").textContent = "Choose a CSV file first.";
+    return;
+  }
+  if (!file.name.toLowerCase().endsWith(".csv") || file.size > 100_000) {
+    $("#csvImportResult").textContent = "Choose a .csv file smaller than 100 KB.";
+    return;
+  }
+  try {
+    const csv = await file.text();
+    const result = await request(`/api/catalog/${type}/import/preview`, {
+      method: "POST", body: JSON.stringify({ csv })
+    });
+    if (result.errors.length) {
+      $("#csvImportResult").innerHTML = `<strong>${result.errors.length} issue${result.errors.length === 1 ? "" : "s"} found</strong><ul>${result.errors.map(error => `<li>${escapeHtml(error)}</li>`).join("")}</ul>`;
+      return;
+    }
+    state.pendingImportCsv = csv;
+    state.pendingImportType = type;
+    const columns = Object.keys(result.rows[0] || {});
+    const previewRows = result.rows.slice(0, 8);
+    $("#csvPreviewWrap").innerHTML = `<table class="csv-preview"><thead><tr>${columns.map(column => `<th>${escapeHtml(column)}</th>`).join("")}</tr></thead><tbody>${previewRows.map(row => `<tr>${columns.map(column => `<td>${escapeHtml(Array.isArray(row[column]) ? row[column].join(" | ") : row[column] ?? "")}</td>`).join("")}</tr>`).join("")}</tbody></table>${result.rows.length > 8 ? `<p>Showing 8 of ${result.rows.length} rows.</p>` : ""}`;
+    $("#csvPreviewWrap").classList.remove("hidden");
+    $("#csvImportResult").textContent = `Validation passed. ${result.rows.length} records are ready to import. Existing IDs and invalid relationships were checked.`;
+    $("#commitCsvImport").classList.remove("hidden");
+    $("#commitCsvImport").disabled = false;
+  } catch (error) {
+    $("#csvImportResult").textContent = error.message;
+  }
+}
+
+async function commitCsvImport() {
+  if (!state.pendingImportCsv || state.pendingImportType !== $("#csvImportType").value) return;
+  const button = $("#commitCsvImport");
+  button.disabled = true;
+  $("#csvImportResult").textContent = "Importing records in a single database transaction…";
+  try {
+    const result = await request(`/api/catalog/${state.pendingImportType}/import`, {
+      method: "POST", body: JSON.stringify({ csv: state.pendingImportCsv })
+    });
+    clearCsvPreview(`${result.imported} ${result.type} records imported successfully.`);
+    $("#csvImportFile").value = "";
+    await reloadAcademicCatalog();
+    showToast(`${result.imported} records imported.`);
+  } catch (error) {
+    $("#csvImportResult").textContent = error.message;
     button.disabled = false;
   }
 }
@@ -720,7 +803,7 @@ async function initializeWorkspace() {
     });
     $("#disruptionType").addEventListener("change", populateDisruptionFields);
     $("#saveScheduleForm").addEventListener("submit", saveCurrentSchedule);
-    $("#resourceForm").addEventListener("submit", saveAcademicResource);
+    $("#resourceForm").addEventListener("submit", saveAcademicResource);\n    $("#csvImportType").addEventListener("change", clearCsvPreview);\n    $("#csvImportFile").addEventListener("change", clearCsvPreview);\n    $("#downloadCsvTemplate").addEventListener("click", downloadCsvTemplate);\n    $("#previewCsvButton").addEventListener("click", previewCsvImport);\n    $("#commitCsvImport").addEventListener("click", commitCsvImport);
     $("#cancelResourceEdit").addEventListener("click", () => { state.editingResourceId = null; renderResourceForm(); });
     document.querySelectorAll("[data-resource-tab]").forEach(button => button.addEventListener("click", () => changeResourceType(button.dataset.resourceTab)));
     $("#sectionFilter").addEventListener("change", event => {
