@@ -2,7 +2,7 @@ name: INSTEP CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, ui-redesign]
   pull_request:
     branches: [main]
 

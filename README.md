@@ -64,6 +64,10 @@ The administrator password must be 12–72 characters and contain lowercase, upp
 
 Authentication uses PostgreSQL-backed sessions, HTTP-only SameSite cookies, CSRF tokens on state-changing authenticated requests, login rate limiting and security headers. The initial roles are ADMIN and FACULTY. Admins manage academic records and timetable versions; faculty accounts have read-only access to sessions assigned to their linked faculty record. This release is designed for one institution per deployment; separate institutions should use separate deployments and databases.
 
+## New interface (preview at `/v2`)
+
+The redesigned, route-based interface is served at `/v2` (for example `/v2/overview`, `/v2/timetable`, `/v2/resources/rooms`). The original single-page dashboard remains at `/` until the cutover. See [docs/UI-REDESIGN.md](docs/UI-REDESIGN.md).
+
 ## API
 
 | Method | Endpoint | Purpose |

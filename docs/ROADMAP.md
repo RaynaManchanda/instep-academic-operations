@@ -13,6 +13,13 @@ INSTEP is being completed as a focused, single-institution academic scheduling p
 - [x] Saved timetables, numbered versions, restore-as-new-version and audit-event persistence.
 - [x] Automated tests and PostgreSQL-backed CI.
 
+## In progress: UI redesign (`/v2`, branch `ui-redesign`)
+- [x] Client-routed shell, per-module pages, Light/Dark/System themes, Inter, token-based design system.
+- [x] Overview, Timetable (+ Versions), Scenario planner, Resources (+ Utilisation, CSV import), Availability, Accounts.
+- [x] Backend: scenario simulation admin-only; faculty receive scoped catalogue data.
+- [ ] Cutover: serve v2 at `/`, remove the legacy `public/index.html`, `app.js` and `styles.css`.
+- [ ] Real-browser responsive and assistive-technology review. See `docs/UI-REDESIGN.md`.
+
 ## Short completion checklist
 - [ ] Add a small repeatable scheduler benchmark using synthetic data; record runtime and scheduled/unscheduled counts without brittle timing assertions.
 - [ ] Add a basic timetable draft/approved/published lifecycle for administrators.
@@ -26,7 +33,7 @@ INSTEP is being completed as a focused, single-institution academic scheduling p
 - Multi-institution tenant isolation: out of scope for this single-institution release.
 - Advanced approval chains, notifications and complex audit analytics.
 - Global-optimization scheduling algorithms and large-scale performance tuning.
-- UI redesign, visual polish and animation work.
+
 
 ## Completion rule
 Do not mark the project complete until the short checklist is implemented or explicitly documented as deferred, automated CI is green on the final commit, and the documented setup has been checked.
