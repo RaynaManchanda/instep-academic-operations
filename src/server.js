@@ -9,6 +9,7 @@ import { DAYS } from "./domain/constraints.js";
 import { validateTimetableEntries } from "./domain/timetable-validation.js";
 import { checkDatabaseConnection } from "./data/database.js";
 import { parseCsv } from "./domain/csv-import.js";
+import { catalogForUser, resourceListForUser, scheduleSummaryForUser } from "./auth/catalog-access.js";
 import {
   getAcademicCatalog,
   listAcademicResources,
@@ -42,6 +43,12 @@ app.use("/api", (req, res, next) => {
 });
 app.use(express.static(path.resolve(currentDir, "../public")));
 
+// Client-routed UI: any extension-less GET under /v2 returns the app shell. Missing assets stay 404.
+app.get(/^\/v2(\/.*)?$/, (req, res, next) => {
+  if (path.extname(req.path)) return next();
+  return res.sendFile(path.resolve(currentDir, "../public/v2/index.html"));
+});
+
 app.get("/api/health", async (_req, res) => {
   try {
     const database = await checkDatabaseConnection();
@@ -55,8 +62,8 @@ app.get("/api/health", async (_req, res) => {
   }
 });
 
-app.get("/api/demo", async (_req, res, next) => {
-  try { res.json(await getAcademicCatalog()); } catch (error) { next(error); }
+app.get("/api/demo", async (req, res, next) => {
+  try { res.json(catalogForUser(await getAcademicCatalog(), req.session.user)); } catch (error) { next(error); }
 });
 
 app.post("/api/schedule/generate", requireRole("ADMIN"), requireCsrf, async (_req, res, next) => {
@@ -67,7 +74,7 @@ app.post("/api/schedule/generate", requireRole("ADMIN"), requireCsrf, async (_re
   } catch (error) { next(error); }
 });
 
-app.post("/api/scenarios/simulate", requireCsrf, async (req, res, next) => {
+app.post("/api/scenarios/simulate", requireRole("ADMIN"), requireCsrf, async (req, res, next) => {
   try {
     const catalog = await getAcademicCatalog();
     const { disruption, entries } = req.body ?? {};
@@ -97,8 +104,8 @@ app.post("/api/scenarios/simulate", requireCsrf, async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-app.get("/api/catalog", async (_req, res, next) => {
-  try { res.json(await getAcademicCatalog()); } catch (error) { next(error); }
+app.get("/api/catalog", async (req, res, next) => {
+  try { res.json(catalogForUser(await getAcademicCatalog(), req.session.user)); } catch (error) { next(error); }
 });
 
 async function validateImportBatch(type, rows) {
@@ -152,7 +159,7 @@ app.post("/api/catalog/:type/import", requireRole("ADMIN"), requireCsrf, async (
 
 app.get("/api/catalog/:type", async (req, res, next) => {
   if (!RESOURCE_TYPES.has(req.params.type)) return res.status(404).json({ error: "Resource type not found." });
-  try { res.json({ items: await listAcademicResources(req.params.type) }); } catch (error) { next(error); }
+  try { res.json({ items: resourceListForUser(req.params.type, await listAcademicResources(req.params.type), req.session.user) }); } catch (error) { next(error); }
 });
 
 function validateResourceInput(type, record) {
@@ -270,7 +277,7 @@ app.put("/api/availability/sections/:id", requireRole("ADMIN"), requireCsrf, asy
 app.get("/api/schedules", async (req, res, next) => {
   try {
     const facultyId = req.session.user.role === "FACULTY" ? req.session.user.facultyId : null;
-    res.json({ schedules: await listSchedules({ facultyId }) });
+    res.json({ schedules: (await listSchedules({ facultyId })).map(item => scheduleSummaryForUser(item, req.session.user)) });
   } catch (error) { next(error); }
 });
 
@@ -293,7 +300,7 @@ app.get("/api/schedules/:scheduleId", async (req, res, next) => {
     const facultyId = req.session.user.role === "FACULTY" ? req.session.user.facultyId : null;
     const schedule = await getSchedule(req.params.scheduleId, { facultyId });
     if (!schedule) return res.status(404).json({ error: "Timetable not found." });
-    return res.json(schedule);
+    return res.json(req.session.user.role === "FACULTY" ? { ...schedule, versions: schedule.versions.map(v => ({ ...v, metrics: {} })) } : schedule);
   } catch (error) { next(error); }
 });
 
